@@ -681,19 +681,32 @@ function holoAct(h) {
 }
 $("holoClose").onclick = () => HOLO.close();
 $("holo2d").onclick = () => { HOLO.close(); openMap(); };
+// 2026-11-29 館の芯「絵の中の生き物が額から抜け出し、現実に重なる」：絵から出た生きものに、外で会うときの見どころを一つ（声は付けず字幕だけ）
+const OUTSIDE = {
+  ido: "日本の野山にいるのはニホンノウサギ。動くのは夕方から明け方が多い。雪の朝、林のへりに残る足あとを探してみる。",
+  sagi: "田んぼや川の浅瀬に白い鷺が立っていたら、首の先を見る。水の中をのぞきこみ、小さな魚を素早く捕る。",
+  uguisu: "春の初め、藪から「ホーホケキョ」が聞こえたら、姿を探してみる。声は大きいのに、体は茂みにまぎれて見つけにくい。",
+  suzume: "冬の電線の雀を見たら、丸くふくらんでいないかを見る。羽のあいだに空気をためて、寒さをしのいでいる。",
+  koi: "池の鯉を見たら、口のわきのひげを見る。ひげで、水の底の餌をさぐる。",
+  chou: "花に止まった蝶を見たら、口の先を見る。ふだんはぜんまいのように巻いた口を、のばして蜜を吸う。",
+  gan: "秋から冬、空を V の字や一列になって渡る群れを見かけたら、雁かもしれない。北の国から、冬を越しに来る。",
+  tsubame: "春、軒下の巣と、低く速く飛ぶ燕を探してみる。飛びながら、空中の虫を捕っている。",
+  tombo: "水辺にとまる蜻蛉を見たら、大きな目を見る。頭の大半をしめる複眼で、まわりを広く見ている。",
+};
+OUTSIDE.suzume2 = OUTSIDE.suzume3 = OUTSIDE.suzume; OUTSIDE.tsubame2 = OUTSIDE.tsubame;
 let guideIt = null;
 function animTapped(it) {
   if (tour.on && !tour.susp) suspendTour();
   intro.tok++; closeAll();
   const { k, w } = animWork(it.a), L = (T.anim || {})[it.a.id] || {};
   const n = new THREE.Vector3(0, 0, 1).applyQuaternion(it.g.quaternion), look = it.g.position.clone().setY(0), stand = look.clone().addScaledVector(n, 2.9);
-  const acts = [["ついて行く", () => followAnim(it), true], ["札をひらく", () => k && openPanel(k, w)], ["自由に歩く", () => freeTalk(T.idle.free)]];
+  const ox = OUTSIDE[it.a.id], acts = [["ついて行く", () => followAnim(it), true]].concat(ox ? [["外で会うなら", () => freeTalk([ox])]] : [], [["札をひらく", () => k && openPanel(k, w)], ["自由に歩く", () => freeTalk(T.idle.free)]]);
   goTo(stand, look, () => { const rel = bindCreatures([it]); talk([L.work, L.come].filter(Boolean), acts).then(rel); });
 }
 function followAnim(it) {   // 生きものが扉まで行き、見る人がついて行く。着いたら絵へもどる
   const L = (T.anim || {})[it.a.id] || {}, i = it.r.i;
   hush(); guideIt = it;
-  const go = () => { EX.guide(it); talk([L.guide].filter(Boolean), []); setTimeout(() => goTo(W(i, 1.6, 0), W(i, 12, 0), () => { EX.release(it); freeTalk([L.arrive].filter(Boolean)); }), RM ? 0 : 1600); };
+  const go = () => { EX.guide(it); talk([L.guide].filter(Boolean), []); setTimeout(() => goTo(W(i, 1.6, 0), W(i, 12, 0), () => { EX.release(it); freeTalk([L.arrive, OUTSIDE[it.a.id]].filter(Boolean)); }), RM ? 0 : 1600); };
   if (it.state !== "rest") EX.abort(it);
   go();
 }
@@ -2187,5 +2200,5 @@ if (OTO) {
 
 // 確かめ用（Playwright）
 window.__mu = { featBay, rooms, bays, me, A, tour, SP, AUD, T, zone, NAMES, LIBW, reader, intro, get space() { return space; }, get vrm() { return vrm; }, get frames() { return frames; }, get mode() { return mode; }, renderer, camera, scene,
-  HOLO, holoAct, showZones, runTour, tourNextKei, enterRoom, openPanel, openMap, openList, approach, approachBook, region, walkable, pick, goTo, streamBays, goWarp, doWarp, goHome, introWalk, wake, E, VEST, get EX() { return EX; },
+  HOLO, holoAct, showZones, runTour, tourNextKei, enterRoom, openPanel, openMap, openList, approach, approachBook, region, walkable, pick, goTo, streamBays, goWarp, doWarp, goHome, introWalk, wake, E, VEST, animTapped, get EX() { return EX; },
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries }) };
