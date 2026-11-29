@@ -705,8 +705,8 @@ function animTapped(it) {
 }
 // 2026-11-30 採点「抜け出た燕が画面の端で気づかない」→ 出てから 4 秒だけ、目がそっと生きものを追う（大きくは振らない）
 function followGaze(it) { if (RM) return; const y0 = me.yaw, p0 = me.pitch, t0 = performance.now();
-  const step = () => { const t = (performance.now() - t0) / 1000; if (t > 4.5 || dragging || me.path.length) return; const c = it.cpos; if (c) { const want = Math.atan2(-(c.x - me.pos.x), -(c.z - me.pos.z)), d = Math.max(-.45, Math.min(.45, wrapA(want - y0))), w = Math.min(1, t / 1.2) * (t > 3.5 ? Math.max(0, 1 - (t - 3.5)) : 1);
-      me.yaw = y0 + d * w * .8; const wp = Math.atan2(c.y - me.pos.y, Math.hypot(c.x - me.pos.x, c.z - me.pos.z)); me.pitch = p0 + Math.max(-.25, Math.min(.25, wp - p0)) * w * .7; }
+  const step = () => { const t = (performance.now() - t0) / 1000; if (t > 5 || dragging || me.path.length) return; const c = it.cpos; if (c) { const want = Math.atan2(-(c.x - me.pos.x), -(c.z - me.pos.z)), d = Math.max(-.9, Math.min(.9, wrapA(want - y0))), w = Math.min(1, t / .8) * (t > 4 ? Math.max(0, 1 - (t - 4)) : 1);
+      me.yaw = y0 + d * w;   /* 燕を画の中央寄りに */ const wp = Math.atan2(c.y - me.pos.y, Math.hypot(c.x - me.pos.x, c.z - me.pos.z)); me.pitch = p0 + Math.max(-.25, Math.min(.25, wp - p0)) * w * .7; }
     requestAnimationFrame(step); }; requestAnimationFrame(step); }
 function followAnim(it) {   // 生きものが扉まで行き、見る人がついて行く。着いたら絵へもどる
   const L = (T.anim || {})[it.a.id] || {}, i = it.r.i;
