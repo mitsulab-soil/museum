@@ -81,7 +81,7 @@ export function createHolo(o) {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(.8, .025, 6, 40), new THREE.MeshStandardMaterial({ color: 0xc9a45c, metalness: .8, roughness: .3 })); ring.rotation.x = Math.PI / 2; ring.position.y = .92; ped.add(ring);
     const glow = new THREE.Mesh(new THREE.CircleGeometry(1.25, 32), new THREE.MeshBasicMaterial({ color: 0xffe2b0, transparent: true, opacity: .14, depthWrite: false, toneMapped: false })); glow.rotation.x = -Math.PI / 2; glow.position.y = .01; ped.add(glow);
     col.userData.holo = top.userData.holo = { t: "open" }; pickables.push(col, top); }
-  const pm = buildModel({ labels: true, labelW: 11 }); pm.g.scale.setScalar(SC_P); pm.g.position.y = .95; ped.add(pm.g);
+  const pm = buildModel({ labels: true, labelW: 17 });   /* 2026-11-30 採点「台の地図の札が小さくて読めない」→ 札を大きく */ pm.g.scale.setScalar(SC_P); pm.g.position.y = .95; ped.add(pm.g);
   pm.g.traverse(m => { if (m.userData.holo) m.userData.holo = { t: "open" }; });   // 台の模型は、押すと 3D 地図がひらく
   pm.g.traverse(m => { if (m.material) m.material.depthTest = true; });   // 台の模型の札は、壁の向こうから透けて見えないように
   const pedHint = label("押すと、3D の地図", null, 1.1, { size: .2, bg: "rgba(18,12,6,.7)" }); pedHint.material.depthTest = true; pedHint.position.set(0, 1.95, 0);   /* 2026-11-22 スマホは奥の名札と重なるので出さない（下の毎こまの判定で） */ pedHint.userData.holo = { t: "open" }; ped.add(pedHint); pickables.push(pedHint);

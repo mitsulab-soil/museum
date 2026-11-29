@@ -13,7 +13,7 @@ import * as TX from "./tex-baked.js?v=20261017-1";
 import { esc, fname, licHTML, credit } from "./common.js";
 import { LIB, libWalkable, buildLibrary, createReader, bookList } from "./library.js";
 import { createExhibit } from "./anim3d.js?v=20261103";
-import { createHolo } from "./holo.js?v=20261014p2";
+import { createHolo } from "./holo.js?v=20261130a";
 // 碧の動きと表情（共通の部品 AoiMotion の写し・2026-10-13）。kit/ は 12_ブランド/_共通3D/kit/ の aoi_motion.js・aoi_mocap.js・aoi_mocap.json・aoi_robe.js の写し
 import { AoiMotion, inferGestures, warmAoi, aoiYield } from "./kit/aoi_motion.js?v=62";
 
@@ -1995,7 +1995,7 @@ function showHint() {
 let woke = false;
 const OTO_EARLY = new URLSearchParams(location.search).get("mode") === "oto";
 // はじめの合図（2026-10-14 11 人：はじめの画面に「押すとはじまる」の合図がなかった）
-const startCue = (() => { const d = document.createElement("div"); d.id = "startCue"; d.setAttribute("aria-hidden", "true"); d.innerHTML = "<span style=\"display:block;font-size:1.05em;margin-bottom:4px\">ここを出たら、空か足もとに、絵と同じ色を一つ探してみてください。</span>画面を押すと、碧の案内がはじまります（音が出ます）";   /* 2026-11-22 問いを押す前から見せる */ const g = document.querySelector("#guide .txt"); g ? g.insertBefore(d, g.firstChild) : document.body.appendChild(d); return d; })();
+const startCue = (() => { const d = document.createElement("div"); d.id = "startCue"; d.setAttribute("aria-hidden", "true"); d.innerHTML = "<span style=\"display:block;font-size:1.05em;margin-bottom:4px\">ここを出たら、空か足もとに、絵と同じ色を一つ探してみてください。</span><small class=\"cueSub\">画面を押すと、碧の案内がはじまります（音が出ます）</small>";   /* 2026-11-22 問いを押す前から見せる */ const g = document.querySelector("#guide .txt"); g ? g.insertBefore(d, g.firstChild) : document.body.appendChild(d); return d; })();
 function wake() {   // はじめて押したとき：音の仕組みを立て、碧がひとこと
   if (woke || mode !== "walk") return; woke = true; startCue.remove(); document.body.classList.add("woke");
   AUD.init(); AUD.zone(ambOf(zone.key)); $("guide").hidden = false; const aoiStanding = aoi?.visible && A.fade >= 1; if (!aoiStanding) aoiJump();   // もう立っていれば、跳ばさない（2026-10-14）
@@ -2003,7 +2003,8 @@ function wake() {   // はじめて押したとき：音の仕組みを立て、
   // 2026-10-14 11 人：はじめの画面ですでに立っている碧を、押した直後に網目で出なおさせていた（しゃがんだ形に見えた）→ もう立っていれば置きなおさない
   if (vrm && !aoiStanding) { A.pos.set(0, 0, 1.2); A.goal = new THREE.Vector3(0, 0, 1.2); A.look = null; A.yaw = Math.atan2(me.pos.x, me.pos.z - 1.2); A.calm = 1.6; A.fade = 0; setTimeout(() => { if (A.goal && A.goal.z === 1.2) A.goal = null; }, 9000); }
   if (OTO) { otoGo(0, true); return; }
-  const acts = [["案内して", () => introWalk(), true], ["自分で歩く", () => { intro.tok++; freeTalk([T.idle.free]); }], ...(resumeAt && resumeOK ? [["続きから（" + rooms[region(resumeAt[0], resumeAt[1]).i].name + "）", resumeGo]] : [])];
+  const swallow = EX.items.find(x => x.a.id === "tsubame");   /* 2026-11-30 採点「広間で燕の絵がどこか分からない」→ 一押しで、絵から燕が出る画架へ */
+  const acts = [["案内して", () => introWalk(), true], ...(swallow ? [["絵から出る燕へ", () => animTapped(swallow)]] : []), ["自分で歩く", () => { intro.tok++; freeTalk([T.idle.free]); }], ...(resumeAt && resumeOK ? [["続きから（" + rooms[region(resumeAt[0], resumeAt[1]).i].name + "）", resumeGo]] : [])];
   curActs = () => acts; talk(T.outside, acts);
 }
 addEventListener("pointerdown", e => { if (OTO_EARLY && e.target.closest?.("#otoBar,#otoRooms")) return; const w0 = woke; wake(); if (!w0 && woke && e.target === renderer.domElement) eatTap = true; }, { capture: true });   // 2026-10-14 11 人：はじめの一押しで 3D 地図がひらいたり絵の前へ歩きだしたりして、名のる碧が見えなかった → はじめの一押しは「はじめる」だけ
