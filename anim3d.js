@@ -141,6 +141,7 @@ export function createExhibit(o) {
 
   // ---------------------------------------------------------------- 道すじ
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  let _haloT = null; const HALO_T = () => _haloT || (_haloT = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), r = g.createRadialGradient(32, 32, 6, 32, 32, 32); r.addColorStop(0, "rgba(255,244,220,.55)"); r.addColorStop(.55, "rgba(255,236,200,.22)"); r.addColorStop(1, "rgba(255,236,200,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })());
   function restPose(it, pt) { const p = pt.local.clone().applyMatrix4(it.g.matrixWorld); const n = V(0, 0, 1).applyQuaternion(it.g.getWorldQuaternion(new THREE.Quaternion())); return { p, n }; }
   // 2026-10-09 本人「絵から出た生きものは、すぐ視野の外へ行かず、画面の中で動く。碧に近づく・碧のまわりを回る・碧の手や肩にとまる・碧が目で追う・手を差し出す」
   //   → 碧が近く（9 m 以内）にいるときは「碧へ」の道（kind＝aoi）。毎こま碧の位置から組みなおす（碧は動くので）。
@@ -326,7 +327,7 @@ export function createExhibit(o) {
       pos.copy(S.curve.getPointAt(s)); F = S.curve.getTangentAt(Math.min(.999, Math.max(.001, s))); pt.sc = 1 + (near - 1) * smooth(1 - Math.max(0, (k - .55) / .45));
       pt.mat.uniforms.uOp.value = 1 - smooth(Math.max(0, (k - .92) / .08));
       if (k < .85) watch = { pos: pos.clone(), perch: false, ret: true, ph: 4, id: it.a.id, style: sty, t: performance.now() };
-      if (k >= 1) { pt.done = true; restAt(it, pt); S.curve = null; pt.m3?.setOpacity(0); return true; }
+      if (k >= 1) { pt.done = true; restAt(it, pt); S.curve = null; pt.m3?.setOpacity(0); if (pt.halo) pt.halo.material.opacity = 0; return true; }
     }
     // 音（いちばんはじめの写しだけが鳴らす）：鳴き声はときどき、動きの音は動いているあいだ
     if (lead && S.ph >= 1 && S.ph !== 4) {
@@ -351,6 +352,8 @@ export function createExhibit(o) {
       pt.mat.uniforms.uOp.value *= (1 - k3); pt.m3.setOpacity(k3);
       const G = pt.m3.G, L3 = pt.sc * Math.max(pt.bw, pt.bh) * (st.ground ? .95 : st.swim ? .95 : .8);
       G.scale.setScalar(L3); G.position.copy(pos);
+      if (!pt.halo) { pt.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: HALO_T(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); pt.halo.scale.setScalar(1.7); G.add(pt.halo); }   /* 2026-11-30 抜け出た生きものが影にまぎれない：ほのかな光の縁（体の大きさは変えない） */
+      pt.halo.material.opacity = k3 * .42;
       let F3 = F.clone(); if (ground || S.ph === 31 || S.ph === 5) F3.y = 0;
       if (S.ph === 31) { const c = camera.position.clone().sub(pos); c.y = 0; F3 = V(-c.z, 0, c.x).applyAxisAngle(UP, S.face || 0); }   // 手にとまったら、見る人に横顔を見せる（跳ねるたびに少し向きを変える）
       if (F3.lengthSq() < 1e-6) F3.set(0, 0, 1); F3.normalize();
@@ -457,7 +460,7 @@ export function createExhibit(o) {
   function guide(it) { if (it.state !== "rest") return false; it.arrived = false; return start(it, "guide"); }
   function release(it) { it.release = true; it.arrived = true; }
   function react(it) { if (it.state === "rest") return false; it.react = .9; return true; }
-  function abort(it) { for (const pt of it.parts) { pt.m.visible = false; pt.m3?.setOpacity(0); pt.done = true; pt.hold = false; } it.state = "rest"; it.release = false; }
+  function abort(it) { for (const pt of it.parts) { pt.m.visible = false; pt.m3?.setOpacity(0); if (pt.halo) pt.halo.material.opacity = 0; pt.done = true; pt.hold = false; } it.state = "rest"; it.release = false; }
   const outs = () => [...items, ...roomItems].filter(it => it.state !== "rest" && it.cpos);
   return { items, roomItems, attach, outs, watch: () => (watch && performance.now() - watch.t < 300 ? watch : null), tick, start, guide, release, abort, react, find: id => items.find(i => i.a.id === id) };
 }
