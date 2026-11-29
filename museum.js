@@ -701,8 +701,13 @@ function animTapped(it) {
   const { k, w } = animWork(it.a), L = (T.anim || {})[it.a.id] || {};
   const n = new THREE.Vector3(0, 0, 1).applyQuaternion(it.g.quaternion), look = it.g.position.clone().setY(0), stand = look.clone().addScaledVector(n, innerWidth < 600 ? 3.8 : 2.9);   /* 2026-11-30 スマホで碧と絵と釦が混み合った → 一歩引いて、出てくる生きものも画に入れる */
   const ox = OUTSIDE[it.a.id], acts = [["ついて行く", () => followAnim(it), true]].concat(ox ? [["外で会うなら", () => freeTalk([ox])]] : [], (innerWidth < 600 ? [] : [["札をひらく", () => k && openPanel(k, w)]]), [["自由に歩く", () => freeTalk(T.idle.free)]]);   /* 2026-11-30 スマホは釦を 3 つにしぼる（札は 3D の札で読める） */
-  goTo(stand, look, () => { const rel = bindCreatures([it]); talk([L.work, L.come].filter(Boolean), acts).then(rel); });
+  goTo(stand, look, () => { const rel = bindCreatures([it]); followGaze(it); talk([L.work, L.come].filter(Boolean), acts).then(rel); });
 }
+// 2026-11-30 採点「抜け出た燕が画面の端で気づかない」→ 出てから 4 秒だけ、目がそっと生きものを追う（大きくは振らない）
+function followGaze(it) { if (RM) return; const y0 = me.yaw, p0 = me.pitch, t0 = performance.now();
+  const step = () => { const t = (performance.now() - t0) / 1000; if (t > 4.5 || dragging || me.path.length) return; const c = it.cpos; if (c) { const want = Math.atan2(-(c.x - me.pos.x), -(c.z - me.pos.z)), d = Math.max(-.45, Math.min(.45, wrapA(want - y0))), w = Math.min(1, t / 1.2) * (t > 3.5 ? Math.max(0, 1 - (t - 3.5)) : 1);
+      me.yaw = y0 + d * w * .8; const wp = Math.atan2(c.y - me.pos.y, Math.hypot(c.x - me.pos.x, c.z - me.pos.z)); me.pitch = p0 + Math.max(-.25, Math.min(.25, wp - p0)) * w * .7; }
+    requestAnimationFrame(step); }; requestAnimationFrame(step); }
 function followAnim(it) {   // 生きものが扉まで行き、見る人がついて行く。着いたら絵へもどる
   const L = (T.anim || {})[it.a.id] || {}, i = it.r.i;
   hush(); guideIt = it;
