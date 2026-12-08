@@ -17,7 +17,7 @@ import { createHolo } from "./holo.js?v=20261130a";
 // 碧の動きと表情（共通の部品 AoiMotion の写し・2026-10-13）。kit/ は 12_ブランド/_共通3D/kit/ の aoi_motion.js・aoi_mocap.js・aoi_mocap.json・aoi_robe.js の写し
 import { AoiMotion, inferGestures, warmAoi, aoiYield } from "./kit/aoi_motion.js?v=62";
 
-const M = window.MUSEUM, T = M.tour, NAMES = M.names;   NAMES.museum = "Qualia/museum";   /* 2026-11-22 表示名を Qualia/◯◯ にそろえる（声の文は変えない） */   // 表示する名前は names.json だけから
+const M = window.MUSEUM, T = M.tour, NAMES = M.names;   NAMES.museum = "森羅博物館";   /* 2026-11-22 表示名を Qualia/◯◯ にそろえる（声の文は変えない） */   // 表示する名前は names.json だけから
 // 碧の声の表（data/voice.js・約 0.6 MB）は起動の道すじから外し、あとから届く（2026-10-23 起動 5 秒）。届く前に話すときは少し待つ
 const VOICE_P = window.VOICE ? Promise.resolve() : new Promise(r => { window.__voiceReady = r; setTimeout(r, 20000); }).then(() => { window.VOICE = window.VOICE || {}; });
 window.__muBoot = true;
