@@ -11,7 +11,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import * as TX from "./tex-baked.js?v=20261017-1";
 import { esc, fname, licHTML, credit } from "./common.js";
-import { LIB, libWalkable, buildLibrary, createReader, bookList } from "./library.js";
+import { LIB, libWalkable, buildLibrary, createReader, bookList } from "./library.js?v=20261211-a";
 import { createExhibit } from "./anim3d.js?v=20261130a";
 import { createHolo } from "./holo.js?v=20261130a";
 // 碧の動きと表情（共通の部品 AoiMotion の写し・2026-10-13）。kit/ は 12_ブランド/_共通3D/kit/ の aoi_motion.js・aoi_mocap.js・aoi_mocap.json・aoi_robe.js の写し
@@ -1757,10 +1757,22 @@ function aoiTapped() {
 
 // ---------------------------------------------------------------- 札（作品の説明）
 let curPanel = null, panelPaused = false;
-function workHTML(w) {
+// 2026-12-11 本人：作品の背景と「人とのかかわり」。文は data/haikei.js（起動のあとに読む）。絵 → 一言 → 開くと背景 → 受けとり方の鍵を並べて比べる
+const haikei = k => window.HAIKEI?.[rooms[k.room].slug]?.[k.id];
+function noteHTML(k, w) {
+  const b = haikei(k)?.w?.[k.works.indexOf(w)];
+  if (!b) return w.note ? `<p>${esc(w.note)}</p>` : "";
+  return `<p class="one">${esc(b[0])}</p>${b[2] ? `<details class="more"><summary>この作品の背景</summary><p>${esc(b[2])}</p></details>` : ""}${b[1] ? `<details class="more"><summary>絵をくわしく</summary><p>${esc(b[1])}</p></details>` : ""}`;
+}
+function hitoHTML(k) {
+  const h = haikei(k)?.h; if (!h) return "";
+  return `<section class="hito"><h3>${esc(k.name)}と人</h3>${h.map(([a, p, t]) => `<details><summary><b>${esc(a)}</b><span>${esc(p)}</span></summary><p>${esc(t)}</p></details>`).join("")}<p class="ask">あなたの「${esc(k.name)}」は、どれに近いですか。</p></section>`;
+}
+addEventListener("haikei", () => { if (curPanel && !$("panel").hidden) { const t = $("panel").scrollTop; openPanel(curPanel.k, curPanel.w); $("panel").scrollTop = t; } });
+function workHTML(w, k) {
   if (!w) return "";
   const body = w.f ? `<img class="im" src="${esc(w.f)}" alt="${esc(w.title)}" data-zoom="1">` : `<div class="quote">「${esc(w.quote)}」</div>`;
-  return `<div class="work">${body}${credit(w)}${w.note ? `<p>${esc(w.note)}</p>` : ""}${w.f ? `<div class="row"><button class="btn" data-zoom="1">拡大する</button></div>` : ""}</div>`;
+  return `<div class="work">${body}${credit(w)}${noteHTML(k, w)}${w.f ? `<div class="row"><button class="btn" data-zoom="1">拡大する</button></div>` : ""}</div>`;
 }
 function openPanel(k, w) {
   w = w || k.works.find(x => x.f) || k.works[0];
@@ -1774,7 +1786,7 @@ function openPanel(k, w) {
   const layers = (k.layers || []).map(([a, b]) => `<details><summary>${esc(a)}</summary><p>${esc(b)}</p></details>`).join("");
   $("panel").innerHTML = `<div class="ph"><div class="no">${esc(r.name)}　${esc(k.no || "")}</div><h2>${esc(k.name)}</h2><div class="yomi">${esc(k.yomi)}　${esc(k.en)}</div>
     <button class="ico x" id="panelX" aria-label="札を閉じる">✕</button></div>
-    <div class="pb">${workHTML(w)}
+    <div class="pb">${workHTML(w, k)}${hitoHTML(k)}
     <h3>この景の作品（${k.works.length}）</h3><div class="thumbs">${thumbs}</div>
     <h3>景のはなし</h3><p>${esc(k.lead)}</p>${layers}
     ${k.invite ? `<h3>やってみる</h3><p>${esc(k.invite)}</p>` : ""}${snd}

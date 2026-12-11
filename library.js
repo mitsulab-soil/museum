@@ -216,6 +216,7 @@ export function createReader({ rooms, T, NAMES, PAGES, openZoom, onSpread, onClo
     if (L.t === "cover") return `<div class="cover lux" style="--acc:${b.acc}"><div class="kick" style="color:#f3e2b3">${esc(b.kind === "hyakkei" ? NAMES.series : NAMES.library)}</div><h1>${esc(b.name)}</h1><div class="orn"></div><p>${esc(b.desc)}</p><p style="font-size:15px;opacity:.8">${esc(NAMES.library)} 蔵</p></div>`;
     if (L.t === "blank") return `<div class="endp" aria-hidden="true"></div>`;
     if (L.t === "type") return `<div class="pin fig typo"><div class="big" style="--c:${b.acc}">${esc(L.text)}</div><div class="yomi">${esc(L.sub || "")}</div></div>`;
+    if (L.t === "keys") { const k = keiOf(r, L.k), h = window.HAIKEI?.[r.slug]?.[k.id]?.h || []; return `<div class="pin fig typo"><div class="keys" style="--c:${r.acc}">${h.map(([a, p]) => `<div><b>${esc(a)}</b><span>${esc(p)}</span></div>`).join("")}</div></div>`; }
     if (L.t === "mark") { const it = b.groups[L.g].items[L.i]; return `<div class="pin fig typo"><div class="mk">${it.mark}</div><div class="big sm" style="--c:${b.acc}">${esc(it.text)}</div><div class="yomi">${esc(it.yomi)}</div><div class="yomi">${esc(it.region)}・${esc(it.lang)}　／　しるし：${esc(it.verdict)}</div></div>`; }
     const k = keiOf(r, L.k), w = k.works[L.wi];
     if (L.t === "quote") return `<div class="pin fig"><blockquote style="--c:${r.acc}">${esc(w.quote)}</blockquote><div class="cap">${credit(w)}</div></div>`;
@@ -234,10 +235,11 @@ export function createReader({ rooms, T, NAMES, PAGES, openZoom, onSpread, onClo
     if (R.t === "colophon") return `<div class="pin"><div class="kick">奥付</div><h2>${esc(r.name)}</h2><p>${esc(NAMES.library)} 蔵。中身は mitsulab の連作《${esc(NAMES.series)}》のデータから組みました。図版は保護期間の満了した美術作品（各館のオープンアクセス・CC0／パブリックドメイン）と、Wikimedia Commons の CC の写真です。一点ごとの権利と元のページは、各頁の札にあります。CC BY-SA の写真は、この画面の中だけで使います。</p><p><a href="${esc(r.page)}" target="_blank" rel="noopener">${esc(NAMES.series)}で「${esc(r.name)}」をひらく</a></p></div>${folio}`;
     const k = keiOf(r, R.k);
     if (R.t === "kei") { const sub = S.h !== k.name ? `<p class="sub">${esc(k.no || "")}　${esc(k.name)}　<span class="yomi">${esc(k.yomi)}</span></p>` : `<div class="yomi">${esc(k.yomi)}　${esc(k.en || "")}</div>`;
-      return `<div class="pin" style="--c:${r.acc}"><div class="kick">${esc(k.no || "")}</div><h2>${esc(S.h)}</h2>${sub}<p>${esc(k.lead)}</p>${k.invite ? `<h3>やってみる</h3><p>${esc(k.invite)}</p>` : ""}${k.snd ? `<h3>借りた録音</h3><p style="font-size:15px">${esc(k.snd.label)}（${esc(k.snd.where)}）。録音者・権利は${esc(NAMES.museum)}の札に。</p>` : ""}</div>${folio}`; }
+      return `<div class="pin" style="--c:${r.acc}"><div class="kick">${esc(k.no || "")}</div><h2>${esc(S.h)}</h2>${sub}<p>${esc(k.lead)}</p>${k.invite ? `<h3>やってみる</h3><p>${esc(k.invite)}</p>` : ""}${(b => b ? `<h3>左の絵の背景</h3><p>${esc(b)}</p>` : "")(window.HAIKEI?.[r.slug]?.[k.id]?.w?.[S.L.wi]?.[2])}${k.snd ? `<h3>借りた録音</h3><p style="font-size:15px">${esc(k.snd.label)}（${esc(k.snd.where)}）。録音者・権利は${esc(NAMES.museum)}の札に。</p>` : ""}</div>${folio}`; }
+    if (R.t === "hito") { const h = window.HAIKEI?.[r.slug]?.[k.id]?.h || []; return `<div class="pin"><div class="kick">${esc(k.no || "")}　${esc(k.name)}</div><h2>${esc(S.h)}</h2>${h.map(([a, p, t]) => `<h3>${esc(a)}　<small>${esc(p)}</small></h3><p>${esc(t)}</p>`).join("")}</div>${folio}`; }
     if (R.t === "layers") return `<div class="pin"><div class="kick">${esc(k.no || "")}　${esc(k.name)}　景のはなし</div><h2>${esc(S.h)}</h2>${k.layers.map(([a, t]) => `<h3>${esc(a)}</h3><p>${esc(t)}</p>`).join("")}</div>${folio}`;
-    const w = k.works[R.wi];
-    return `<div class="pin"><div class="kick">${esc(k.no || "")}　${esc(k.name)}</div><h2>${esc(S.h)}</h2>${w.note ? `<p>${esc(w.note)}</p>` : `<p>${esc(w.title || "")}</p>`}</div>${folio}`;
+    const w = k.works[R.wi], hb = window.HAIKEI?.[r.slug]?.[k.id]?.w?.[R.wi], bg = hb?.[2], note = hb ? hb[0] + hb[1] : w.note;   // 作品の背景（2026-12-11）
+    return `<div class="pin"><div class="kick">${esc(k.no || "")}　${esc(k.name)}</div><h2>${esc(S.h)}</h2>${note ? `<p>${esc(note)}</p>` : `<p>${esc(w.title || "")}</p>`}${bg ? `<h3>この作品の背景</h3><p>${esc(bg)}</p>` : ""}</div>${folio}`;
   }
   function wire(el) {
     el.querySelectorAll("[data-go]").forEach(x => x.onclick = () => jumpTo(+x.dataset.go));

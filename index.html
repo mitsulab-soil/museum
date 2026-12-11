@@ -136,6 +136,25 @@ h3{font-size:14px;letter-spacing:.14em;color:var(--gold2);margin:20px 0 6px;font
 .thumbs button[aria-current=true]{outline:3px solid var(--gold);outline-offset:-3px}
 details{border-top:1px solid var(--line);padding:8px 0}
 summary{cursor:pointer;font-size:16px;min-height:44px;line-height:44px}
+/* 作品の背景・人とのかかわり（2026-12-11）：板を敷かず、細い線と明朝の鍵の言葉だけ */
+.work details.more{border:0;padding:0}
+.work details.more summary{color:var(--gold2);font-size:15px;letter-spacing:.06em;list-style:none;display:flex;align-items:center;gap:10px}
+.work details.more summary::-webkit-details-marker{display:none}
+.work details.more summary::after{content:"";width:7px;height:7px;border-right:1.5px solid var(--gold);border-bottom:1.5px solid var(--gold);transform:rotate(45deg) translateY(-2px)}
+.work details.more[open] summary::after{transform:rotate(225deg)}
+.work details.more p{margin:0 0 .6em}
+.work .one{margin-top:10px}
+.hito{margin:22px 0 26px}
+.hito h3{font-family:var(--mincho);font-size:18px;letter-spacing:.1em}
+.hito summary{display:flex;align-items:baseline;gap:14px;list-style:none;min-height:48px;line-height:1.4;padding:8px 2px;box-sizing:border-box}
+.hito summary::-webkit-details-marker{display:none}
+.hito details{padding:0}
+.hito summary b{font-family:var(--mincho);font-size:21px;font-weight:600;letter-spacing:.06em;color:var(--ink)}
+.hito summary span{font-size:14px;color:var(--dim)}
+.hito summary::after{content:"";margin-left:auto;align-self:center;flex:none;width:8px;height:8px;border-right:1.5px solid var(--gold);border-bottom:1.5px solid var(--gold);transform:rotate(45deg);margin-right:6px}
+.hito details[open] summary::after{transform:rotate(225deg)}
+.hito details p{margin:0 2px 14px}
+.hito .ask{border-top:1px solid var(--line);padding-top:12px;font-family:var(--mincho);color:var(--gold2)}
 .snd .cred{font-size:14px;color:var(--dim);line-height:1.7;margin-top:6px}
 /* 拡大 */
 #zoom{position:fixed;inset:0;z-index:40;background:#0d0c0a;touch-action:none;overflow:hidden}
@@ -258,6 +277,11 @@ body.oto #hint,body.oto #zones{display:none!important}
 .pin .big{font-family:var(--mincho);font-weight:600;font-size:clamp(48px,9vw,110px);letter-spacing:.12em;color:#2b2116;line-height:1.2;border-bottom:3px solid var(--c,#9a7a3a);padding-bottom:.1em;margin-bottom:.3em}
 .pin .big.sm{font-size:clamp(26px,4vw,40px);letter-spacing:.06em;border:0}
 .pin .mk{font-size:72px;line-height:1}
+.pin .keys div{margin:0 0 clamp(20px,4vh,40px)}
+.pin .keys b{display:block;font-family:var(--mincho);font-weight:600;font-size:clamp(26px,3.4vw,42px);letter-spacing:.1em;color:#2b2116;line-height:1.5}
+.pin .keys span{font-size:15px;color:#6b5a3e}
+.pin h3 small{font-size:14px;letter-spacing:.06em;color:#6b5a3e;font-weight:400}
+.single .stack>.pin:has(.keys){display:none}
 .pin .sub{font-size:15px;color:#6b5a3e;margin-top:0}
 .stack{position:absolute;inset:0 0 42px 0;overflow:auto;-webkit-overflow-scrolling:touch}
 .stack>.pin,.stack>.cover,.stack>.endp{position:relative;inset:auto;min-height:0}
@@ -281,6 +305,7 @@ body.oto #hint,body.oto #zones{display:none!important}
 .leaf::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.18),transparent 30%);opacity:.6}
 #reader .rf{width:min(1180px,100%);display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px}
 #reader .rf .btn{min-height:48px;min-width:96px}
+@media (min-width:760px){body.reading-aloud #reader .rf{min-height:118px;box-sizing:border-box}}   /* 2026-12-11 PC：読み上げの字幕が頁の字に重ならないよう、本の下に場所をとる */
 #reader .rf span{font-size:15px;color:var(--dim)}
 /* 頁の中身 */
 .pin h1{font-family:var(--mincho);font-weight:600;letter-spacing:.14em;font-size:clamp(28px,4vw,40px);margin:.2em 0}
@@ -366,7 +391,7 @@ body.oto #hint,body.oto #zones{display:none!important}
 <link rel="modulepreload" href="tex.js">
 <link rel="modulepreload" href="tex-baked.js?v=20261017-1">
 <link rel="modulepreload" href="common.js">
-<link rel="modulepreload" href="library.js">
+<link rel="modulepreload" href="library.js?v=20261211-a">
 <link rel="modulepreload" href="anim3d.js?v=20261130a">
 <link rel="modulepreload" href="holo.js?v=20261130a">
 <link rel="modulepreload" href="kit/aoi_motion.js?v=62">
@@ -378,7 +403,7 @@ body.oto #hint,body.oto #zones{display:none!important}
 
 <!-- Start the same 3D module graph and Aoi asset while the data scripts arrive.
      modulepreload does not execute museum.js before window.MUSEUM/VOICE/BOOKS. -->
-<link rel="modulepreload" href="museum.js?v=20261130-f" fetchpriority="high">
+<link rel="modulepreload" href="museum.js?v=20261211-a" fetchpriority="high">
 <link rel="modulepreload" href="vendor/three/examples/jsm/loaders/GLTFLoader.js">
 <link rel="modulepreload" href="vendor/three/examples/jsm/libs/meshopt_decoder.module.js">
 <link rel="modulepreload" href="vendor/three-vrm/three-vrm.module.min.js">
@@ -520,12 +545,13 @@ details.licd[open] summary{min-height:32px}
   setTimeout(function(){ if(!window.__muBoot) show('館を組み立てる道具（three.js）が届いていません。通信を確かめて、ページを読み込み直してください。'); },20000);
 })();
 </script>
-<script src="data/museum.js"></script>
-<script>/* 本の見開き（大きい）は館が出てから読む（2026-11-09 起動を軽く）。音で巡る館はすぐ読む */addEventListener('DOMContentLoaded',function(){setTimeout(function(){var v=document.createElement('script');v.src='data/pages.js';document.body.appendChild(v)},/[?&]mode=oto/.test(location.search)?0:1500)});</script>
-<script>/* 碧の声の表（大きい）は、館が組み上がってから読む（2026-11-03 起動 2 秒） */addEventListener('load',function(){setTimeout(function(){var v=document.createElement('script');v.src='data/voice.js';v.onload=function(){window.__voiceReady&&__voiceReady()};v.onerror=function(){window.VOICE=window.VOICE||{};window.__voiceReady&&__voiceReady()};document.body.appendChild(v)},300)});</script>
+<script src="data/museum.js?v=20261211"></script>
+<script>/* 本の見開き（大きい）は館が出てから読む（2026-11-09 起動を軽く）。音で巡る館はすぐ読む */addEventListener('DOMContentLoaded',function(){setTimeout(function(){var v=document.createElement('script');v.src='data/pages.js?v=20261211';document.body.appendChild(v)},/[?&]mode=oto/.test(location.search)?0:1500)});</script>
+<script>/* 人とのかかわり・作品の背景（2026-12-11）は、館が出てから読む */addEventListener('load',function(){setTimeout(function(){var v=document.createElement('script');v.src='data/haikei.js?v=20261211';v.onload=function(){dispatchEvent(new Event('haikei'))};document.body.appendChild(v)},900)});</script>
+<script>/* 碧の声の表（大きい）は、館が組み上がってから読む（2026-11-03 起動 2 秒） */addEventListener('load',function(){setTimeout(function(){var v=document.createElement('script');v.src='data/voice.js?v=20261211';v.onload=function(){window.__voiceReady&&__voiceReady()};v.onerror=function(){window.VOICE=window.VOICE||{};window.__voiceReady&&__voiceReady()};document.body.appendChild(v)},300)});</script>
 <script src="data/books.js" onerror="window.BOOKS=[]"></script>
 <script src="data/anim.js" onerror="window.ANIM=[]"></script>
-<script>if(location.protocol!=='file:'){var s=document.createElement('script');s.type='module';s.src='museum.js?v=20261130-f';document.body.appendChild(s);}</script>
+<script>if(location.protocol!=='file:'){var s=document.createElement('script');s.type='module';s.src='museum.js?v=20261211-a';document.body.appendChild(s);}</script>
 <noscript><p style="padding:20px">この博物館は JavaScript で動きます。</p></noscript>
 <p id="askLine">ここを出たら、空か足もとに、絵と同じ色を一つ探してみてください。<small>押すと碧の案内がはじまります（音が出ます）</small></p>
   <style>#askLine{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 196px);width:min(560px,calc(100vw - 40px));padding:8px 12px;background:rgba(14,11,8,.86);border:1px solid rgba(201,164,92,.45);border-radius:3px;box-sizing:border-box;margin:0;text-align:center;z-index:6;pointer-events:none;font:15px/1.8 var(--mu-serif,serif);letter-spacing:.06em;color:#f6efdf;text-shadow:0 0 2px #03060f,0 0 6px rgba(3,6,15,.95),0 1px 12px rgba(3,6,15,.85)}#askLine small{display:block;font-size:12px;opacity:.85;margin-top:4px}body.woke #askLine{display:none}@media (max-width:440px){body:not(.woke) #hint{display:none!important}}@media (max-width:440px){#askLine{top:calc(max(10px,env(safe-area-inset-top)) + 160px);font-size:14px}}</style>
