@@ -431,7 +431,49 @@ details.licd[open] summary{min-height:32px}
 <style id="mu1123b">/* 2026-11-23 PC でも上の案内の帯が看板（ゆき百景・いきもの百景）と近く詰まって見えた → 天井の高さへ */@media (min-width:601px){#askLine{top:calc(max(10px,env(safe-area-inset-top)) + 70px)!important}}</style>
 <style id="mu1123c">/* 2026-11-23 スマホで上の案内の帯が天井の気配を隠した → 小さく・薄い地に */@media (max-width:600px){#askLine{font-size:13px!important;line-height:1.6!important;padding:5px 10px!important;background:rgba(14,11,8,.58)!important;width:calc(100vw - 72px)!important}#askLine small{font-size:11px!important}}</style>
 <style id="mu1123a">/* 2026-11-23 スマホで上の案内の帯が看板の字に重なってごちゃついた → 天井の高さ（操作の丸の下）へ上げる */@media (max-width:600px){#askLine{top:calc(max(10px,env(safe-area-inset-top)) + 64px)!important}}</style>
-</head>
+<style id="field44">/* Tool, reference and workshop controls. No change to geometry or state colours. */
+:is(button.mu-icon,button.ml-btn,button.ob,button#guideFold,button#mini,button#holo2d,button#holoClose,button#kurBtn,button#whyBtn,button#tool,button#cam,button#info,button#menuBtn,button#cmpBtn,button.ml-btn.tb,
+button#pPhoto,button#bHere,button#start,button#pk,button.qg-btn,
+a.go#go,a.sub[href^="../02/"],a.back[href="https://mitsulab.jp/"],
+button#bMic,button#bBat,button#bGo,button#bBack,button[data-place],button[data-f],
+button#go,button#menu,button#bkX,a[href^="https://mitsulab.jp/x/58/"][target="_top"]){
+ -webkit-tap-highlight-color:rgba(165,226,222,.18);
+ font-variant-numeric:tabular-nums;
+}
+@media (forced-colors:none){
+ :is(button.mu-icon,button.ml-btn,button.ob,button#guideFold,button#mini,button#holo2d,button#holoClose,button#kurBtn,button#whyBtn,button#tool,button#cam,button#info,button#menuBtn,button#cmpBtn,button.ml-btn.tb,
+ button#pPhoto,button#bHere,button#start,button#pk,button.qg-btn,
+ a.go#go,a.sub[href^="../02/"],a.back[href="https://mitsulab.jp/"],
+ button#bMic,button#bBat,button#bGo,button#bBack,button[data-place],button[data-f],
+ button#go,button#menu,button#bkX,a[href^="https://mitsulab.jp/x/58/"][target="_top"]):focus-visible{
+  outline:2px solid #abece6;outline-offset:3px;box-shadow:0 0 0 5px #08232c;
+ }
+ :is(button.mu-icon,button.ml-btn,button.ob,button#guideFold,button#mini,button#holo2d,button#holoClose,button#kurBtn,button#whyBtn,button#bHere,button#start,button#bGo,button#go,a.go#go):not(:disabled):not(:focus-visible):not([aria-pressed=true]){
+  box-shadow:inset 0 1px 0 #dcfff439,inset 0 -1px 0 #00161d38,0 3px 12px #00162021;
+ }
+ :is(button.ml-btn.tb,button.qg-btn,button[data-place],button[data-f])[aria-pressed=true]:not(:disabled):not(:focus-visible){
+  box-shadow:inset 0 -2px 0 currentColor;
+ }
+ @media (hover:hover) and (pointer:fine){
+  :is(button.mu-icon,button.ml-btn,button.ob,button#guideFold,button#mini,button#holo2d,button#holoClose,button#kurBtn,button#whyBtn,button#tool,button#cam,button#info,button#menuBtn,button#cmpBtn,button.ml-btn.tb,button#pPhoto,button#bHere,
+  button#start,button#pk,button.qg-btn,a.go#go,a.sub[href^="../02/"],button#bMic,button#bBat,button#bGo,
+  button#bBack,button[data-place],button[data-f],button#go,button#menu,button#bkX):not(:disabled):not(:focus-visible):hover{
+   outline:1px solid #a7d8d1a8;outline-offset:2px;
+  }
+  a[href^="https://mitsulab.jp/x/58/"][target="_top"]:hover,a.back[href="https://mitsulab.jp/"]:hover{
+   text-decoration-line:underline;text-underline-offset:.28em;
+  }
+ }
+}
+
+@media(forced-colors:none){
+:is(button.mu-icon,button.ml-btn,button.ob,button#guideFold,button#mini,button#holo2d,button#holoClose,button#kurBtn,button#whyBtn,button#tool,button#cam,button#info,button#menuBtn,button#cmpBtn,button.ml-btn.tb,button#bPrev,button#bNext,button#pPhoto,button#bHere,button#start,button#pk,button.qg-btn,a.go#go,button#bMic,button#bBat,button#bGo,button#bBack,button[data-place],button[data-f],button#go,button#menu,button#bkX){
+ border-radius:3px!important; border-color:#a9e1dc66!important;letter-spacing:.03em;
+ background-image:linear-gradient(90deg,#aee6e1 8px,transparent 8px),repeating-linear-gradient(90deg,#bbefea77 0 1px,transparent 1px 6px)!important;
+ background-size:100% 1px,24px 3px!important;background-position:left top,right bottom!important;background-repeat:no-repeat!important
+}
+:is(button.ml-btn.tb,button.qg-btn,button[data-place],button[data-f])[aria-pressed=true]{border-color:#ffcd86!important;box-shadow:inset 0 -2px #ffcd86!important}
+}</style></head>
 <body>
 <script src="loader/loader.js" data-title="Qualia Museum" data-en="Qualia Dive" data-icon="favicon/icon.svg" data-replace="boot"></script>
 <div id="stage" tabindex="0" aria-label="3D の場。床を押すと歩き、作品や本を押すと近づく。キーボードでは W A S D と矢印で動く"></div>
