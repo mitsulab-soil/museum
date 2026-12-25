@@ -19,7 +19,7 @@ export function createHolo(o) {
     const s = new THREE.Shape(); cs.forEach((p, k) => k ? s.lineTo(p.x, -p.z) : s.moveTo(p.x, -p.z)); s.closePath();
     const g = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, y0, 0);
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .55, roughness: .4, metalness: .1, transparent: true, opacity: op, depthWrite: op > .9 }));
-    const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 20), new THREE.LineBasicMaterial({ color: 0xf3d99a, transparent: true, opacity: .85 }));
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 20), new THREE.LineBasicMaterial({ color: 0x6b4d1c, transparent: true, opacity: .7 }));
     m.add(e); return m;
   }
   function label(text, sub, wM, opt = {}) {   // いつも見る人を向く札（スプライト）
@@ -27,12 +27,12 @@ export function createHolo(o) {
     const big = Math.round(px * (opt.size || .2)), small = Math.round(big * .55);
     g.font = `700 ${big}px ${opt.mincho ? MINCHO : GOTH}`; const tw = Math.max(g.measureText(text).width, sub ? (g.font = `${small}px ${GOTH}`, g.measureText(sub).width) : 0);
     c.width = Math.ceil(tw + big * 1.1); c.height = Math.ceil(big * (sub ? 2.15 : 1.5));
-    const r = c.height / 2.6;
-    g.fillStyle = opt.bg || "rgba(18,12,6,.86)"; g.beginPath(); g.roundRect(2, 2, c.width - 4, c.height - 4, r); g.fill();
-    g.strokeStyle = opt.edge || "#d9b45e"; g.lineWidth = Math.max(3, big * .08); g.stroke();
-    g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = opt.fg || "#fff8e6";
+    const r = big * .09;
+    g.fillStyle = opt.bg || "rgba(250,245,233,.96)"; g.beginPath(); g.roundRect(2, 2, c.width - 4, c.height - 4, r); g.fill();
+    g.strokeStyle = opt.edge || "#9a7434"; g.lineWidth = Math.max(3, big * .05); g.stroke();
+    g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = opt.fg || "#2f2317";
     g.font = `700 ${big}px ${opt.mincho ? MINCHO : GOTH}`; g.fillText(text, c.width / 2, sub ? c.height * .37 : c.height / 2);
-    if (sub) { g.font = `${small}px ${GOTH}`; g.fillStyle = "#e7d6ad"; g.fillText(sub, c.width / 2, c.height * .74); }
+    if (sub) { g.font = `${small}px ${GOTH}`; g.fillStyle = "#5c4a33"; g.fillText(sub, c.width / 2, c.height * .74); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
     sp.scale.set(wM, wM * c.height / c.width, 1); sp.renderOrder = 30; return sp;
@@ -75,30 +75,24 @@ export function createHolo(o) {
   // ---------------------------------------------------------------- ①広間のまん中の台と模型
   const SC_P = 1 / 50;
   const ped = new THREE.Group(); ped.position.set(0, 0, -1.9); scene.add(ped);
-  { const stoneM = new THREE.MeshStandardMaterial({ color: 0xe8dcc4, roughness: .45 });
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(.62, .72, .86, 22), stoneM); col.position.y = .43; ped.add(col);
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(.8, .8, .06, 28), new THREE.MeshStandardMaterial({ color: 0x3a2516, roughness: .5 })); top.position.y = .89; ped.add(top);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(.8, .025, 6, 40), new THREE.MeshStandardMaterial({ color: 0xc9a45c, metalness: .8, roughness: .3 })); ring.rotation.x = Math.PI / 2; ring.position.y = .92; ped.add(ring);
-    const glow = new THREE.Mesh(new THREE.CircleGeometry(1.25, 32), new THREE.MeshBasicMaterial({ color: 0xffe2b0, transparent: true, opacity: .14, depthWrite: false, toneMapped: false })); glow.rotation.x = -Math.PI / 2; glow.position.y = .01; ped.add(glow);
-    col.userData.holo = top.userData.holo = { t: "open" }; pickables.push(col, top); }
-  const pm = buildModel({ labels: true, labelW: 17 });   /* 2026-11-30 採点「台の地図の札が小さくて読めない」→ 札を大きく */ pm.g.scale.setScalar(SC_P); pm.g.position.y = .95; ped.add(pm.g);
-  pm.g.traverse(m => { if (m.userData.holo) m.userData.holo = { t: "open" }; });   // 台の模型は、押すと 3D 地図がひらく
-  pm.g.traverse(m => { if (m.material) m.material.depthTest = true; });   // 台の模型の札は、壁の向こうから透けて見えないように
-  const pedHint = label("押すと、3D の地図", null, 1.1, { size: .2, bg: "rgba(18,12,6,.7)" }); pedHint.material.depthTest = true; pedHint.position.set(0, 1.95, 0);   /* 2026-11-22 スマホは奥の名札と重なるので出さない（下の毎こまの判定で） */ pedHint.userData.holo = { t: "open" }; ped.add(pedHint); pickables.push(pedHint);
+  // 2026-12-25 写実に：石の脚・黒い石の天板・青銅の館の模型。部屋の名は、その部屋のある向きに刻む。押すと 3D 地図がひらく
+  { const m = o.hall.dai({ NF, faceTh, names: [...rooms.map(r => [r.th, r.name]), [LIB_FACE.th, NAMES.library], [ENT.th, "玄関"]] }); m.children[0].raycast = THREE.Mesh.prototype.raycast; m.children[0].userData.holo = { t: "open" }; pickables.push(m.children[0]); ped.add(m); }
+  const pm = { g: new THREE.Group() };
+  const pedHint = label("館の地図", null, .46, { size: .2, mincho: 1 }); pedHint.material.depthTest = true; pedHint.position.set(0, .47, .46);   /* 2026-12-25 絵の前に浮いて見えたので、台の石の脚へ */   /* 2026-11-22 スマホは奥の名札と重なるので出さない（下の毎こまの判定で） */ pedHint.userData.holo = { t: "open" }; ped.add(pedHint); pickables.push(pedHint);
 
   // ---------------------------------------------------------------- ②どこからでも開く 3D 地図（カメラの前に浮かぶ）
   if (!camera.parent) scene.add(camera);
   const holo = new THREE.Group(); holo.visible = false; camera.add(holo);
   const hm = buildModel({ labels: true, labelW: 13, zoneW: 8.5 }); holo.add(hm.g);
-  { const back = new THREE.Mesh(new THREE.CircleGeometry(R + LM + 6, 48), new THREE.MeshBasicMaterial({ color: 0x120c06, transparent: true, opacity: .72, depthTest: false, depthWrite: false, toneMapped: false }));
+  { const back = new THREE.Mesh(new THREE.CircleGeometry(R + LM + 6, 48), new THREE.MeshBasicMaterial({ color: 0xf6efe0, transparent: true, opacity: .9, depthTest: false, depthWrite: false, toneMapped: false }));
     back.rotation.x = -Math.PI / 2; back.position.y = -.3; back.renderOrder = 10; back.userData.bg = true; hm.g.add(back);
-    const rim = new THREE.Mesh(new THREE.RingGeometry(R + LM + 5.4, R + LM + 6, 64), new THREE.MeshBasicMaterial({ color: 0xd9b45e, transparent: true, opacity: .9, depthTest: false, toneMapped: false, side: THREE.DoubleSide }));
+    const rim = new THREE.Mesh(new THREE.RingGeometry(R + LM + 5.4, R + LM + 6, 64), new THREE.MeshBasicMaterial({ color: 0x9a7434, transparent: true, opacity: .9, depthTest: false, toneMapped: false, side: THREE.DoubleSide }));
     rim.rotation.x = -Math.PI / 2; rim.position.y = -.25; rim.renderOrder = 11; rim.userData.bg = true; hm.g.add(rim); }
   hm.g.rotation.x = .9;
-  const meMk = new THREE.Mesh(new THREE.ConeGeometry(1.1, 3, 10), new THREE.MeshBasicMaterial({ color: 0xff4d3a, depthTest: false, toneMapped: false })); meMk.renderOrder = 31;
+  const meMk = new THREE.Mesh(new THREE.ConeGeometry(1.1, 3, 10), new THREE.MeshBasicMaterial({ color: 0xb8402c, depthTest: false, toneMapped: false })); meMk.renderOrder = 31;
   const meG = new THREE.Group(); meMk.rotation.x = -Math.PI / 2; meG.add(meMk); hm.g.add(meG);
-  const meLab = label("いまここ", null, 6, { size: .2, bg: "#ff4d3a", edge: "#fff" }); hm.g.add(meLab);
-  const aoiMk = new THREE.Mesh(new THREE.SphereGeometry(1.0, 12, 8), new THREE.MeshBasicMaterial({ color: 0x4fd1c1, depthTest: false, toneMapped: false })); aoiMk.renderOrder = 31; hm.g.add(aoiMk);
+  const meLab = label("いまここ", null, 6, { size: .2, bg: "#b8402c", edge: "#fff8e6", fg: "#fffaf0" }); hm.g.add(meLab);
+  const aoiMk = new THREE.Mesh(new THREE.SphereGeometry(1.0, 12, 8), new THREE.MeshBasicMaterial({ color: 0x2f7f78, depthTest: false, toneMapped: false })); aoiMk.renderOrder = 31; hm.g.add(aoiMk);
   hm.g.traverse(m => { if (m.material) { m.material.depthTest = false; m.material.depthWrite = false; if (!m.userData.bg) m.renderOrder = Math.max(m.renderOrder || 0, 20); } });
   let focus = -1, openT = 0;
   function layoutHolo() {
@@ -114,56 +108,50 @@ export function createHolo(o) {
 
   // ---------------------------------------------------------------- ③部屋に入ったときの立体の札と区画の帯
   const card = new THREE.Group(); card.visible = false; camera.add(card);
-  let cardT = 0, cardPos = null, cardRoom = -1;
+  let cardT = 0, cardPos = null, cardRoom = -1, cardP = 1;
+  // 札の置き場所と大きさ（画面の画素で決める。スマホで下の字幕のぶん絵をずらしているときも、同じ所に出る）
+  function cardOku(k = 1, y = 0) { const v = camera.view?.enabled ? camera.view : null, H_ = v ? v.fullHeight : innerHeight, p = 2 * 1.7 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / H_; card.scale.setScalar(p / cardP); card.position.set(0, (H_ / 2 - (v ? v.offsetY : 0) - (camera.aspect < .8 ? 96 : 104) - (1 - k) * -14) * p + y, -1.7); }
   function showRoom(i, me) {
     for (const c of [...card.children]) { card.remove(c); c.traverse(m => { m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose?.(); const k = pickables.indexOf(m); if (k >= 0) pickables.splice(k, 1); }); }
     const r = rooms[i]; cardRoom = i;
-    const W_ = Math.min(.9, Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.7 * camera.aspect * 1.7);
-    // 題：厚みのある額（金の縁の箱）に、部屋の名と説明
-    const tc = document.createElement("canvas"); tc.width = 1024; tc.height = 300; const g = tc.getContext("2d");
-    g.fillStyle = "rgba(20,14,8,.82)"; g.fillRect(0, 0, 1024, 300);
-    g.textAlign = "center"; g.fillStyle = "#e7cf93"; g.font = `26px ${GOTH}`; g.fillText(`第${"一二三四五六七八九十"[i] || i + 1}室`, 512, 52);
-    g.fillStyle = "#fff8e6"; g.font = `600 110px ${MINCHO}`; g.fillText(r.name, 512, 170);
-    g.fillStyle = "#e7d6ad"; g.font = `34px ${GOTH}`; g.fillText(r.desc, 512, 238);
-    g.fillStyle = r.acc; g.fillRect(452, 268, 120, 7);
-    const tt = new THREE.CanvasTexture(tc); tt.colorSpace = THREE.SRGBColorSpace;
-    const tw = W_, th = W_ * 300 / 1024;
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(tw, th), new THREE.MeshBasicMaterial({ map: tt, transparent: true, depthTest: false, toneMapped: false })); face.position.z = .012; face.renderOrder = 40;
-    const box = new THREE.Mesh(new THREE.BoxGeometry(tw + .03, th + .03, .02), new THREE.MeshStandardMaterial({ color: 0xc9a45c, metalness: .8, roughness: .3, emissive: 0x3a2a10, transparent: true, depthTest: false })); box.renderOrder = 39;
-    const title = new THREE.Group(); title.add(box, face); title.position.y = th * .9; card.add(title);
-    // 区画の帯：立体の段（色・景の数で長さ）と名札。押すとそこへ歩く
-    const zs = r.zones?.length ? r.zones : null;
+    // 2026-12-25 絵にかからないように、上寄りに小さく：真鍮の細い縁の札（部屋の名と一言）の下に、区画の札を細い棒で吊る。字の大きさは画面の画素で決める。区画の札は押すとそこへ歩く
+    const pm_ = 2 * 1.7 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / innerHeight, tate = camera.aspect < .8, D2 = 2.5, sin = new THREE.MeshBasicMaterial({ color: 0xb08a45, transparent: true, depthTest: false, toneMapped: false });
+    const ita = (w, h, kaku, x, y, z, ro, data) => {   // 札 1 枚（w, h は画面の画素）
+      const c = document.createElement("canvas"); c.width = Math.round(w * D2); c.height = Math.round(h * D2); const g = c.getContext("2d"); g.scale(D2, D2);
+      const p = g.createLinearGradient(0, 0, 0, h); p.addColorStop(0, "#fdf9ef"); p.addColorStop(1, "#f3ead6"); g.fillStyle = p; g.fillRect(0, 0, w, h); g.textAlign = "center"; g.textBaseline = "middle"; kaku(g, w, h);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const W = w * pm_, H_ = h * pm_, e = 1.6 * pm_, q = new THREE.Group();
+      const atu = new THREE.Mesh(new THREE.BoxGeometry(W + 2 * e, H_ + 2 * e, .012), sin); atu.renderOrder = ro; const men = new THREE.Mesh(new THREE.PlaneGeometry(W, H_), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, toneMapped: false })); men.position.z = .0075; men.renderOrder = ro + 1;
+      if (data) for (const m of [atu, men]) { m.userData.holo = data; pickables.push(m); } q.add(atu, men); q.position.set(x * pm_, -y * pm_, z); card.add(q); return q; };
+    const hakaru = document.createElement("canvas").getContext("2d"), haba = (s, f) => (hakaru.font = f, hakaru.measureText(s).width);
+    const f1 = `600 ${tate ? 25 : 29}px ${MINCHO}`, f2 = `500 ${tate ? 13 : 14}px ${MINCHO}`, k1 = `第${"一二三四五六七八九十"[i] || i + 1}室`, tw = Math.max(haba(k1, f2) + 16 + haba(r.name, f1), haba(r.desc, f2)) + 56, th = tate ? 66 : 74;
+    ita(tw, th, (g, w, h) => { const a = haba(k1, f2), b = haba(r.name, f1), x0 = (w - a - 14 - b) / 2; g.textAlign = "left"; g.fillStyle = "#6b4d1c"; g.font = f2; g.fillText(k1, x0, h * .39 + 3); g.fillStyle = "#2f2317"; g.font = f1; g.fillText(r.name, x0 + a + 14, h * .39); g.textAlign = "center"; g.fillStyle = "#5c4a33"; g.font = f2; g.fillText(r.desc, w / 2, h * .76); }, 0, th / 2, 0, 40);
+    const zs = r.zones?.length > 1 ? r.zones : null; let y = th;
     if (zs) {
-      const tot = zs.reduce((a, z) => a + z.ids.length, 0); let x = -tw / 2;
-      zs.forEach((z, zi) => {
-        const w = tw * z.ids.length / tot, hgt = .03 + .012 * (zi % 2);
-        const seg = new THREE.Mesh(new THREE.BoxGeometry(w - .006, hgt, .05), new THREE.MeshStandardMaterial({ color: z.col || r.acc, emissive: z.col || r.acc, emissiveIntensity: .6, transparent: true, opacity: .92, depthTest: false }));
-        seg.position.set(x + w / 2, -th * .05, 0); seg.renderOrder = 41; seg.userData.holo = { t: "zone", i, zi }; card.add(seg); pickables.push(seg);
-        const l = label(z.name, `${z.ids.length} 景`, Math.min(.2, Math.max(.11, w * .95)), { size: .2, edge: z.col || r.acc }); l.position.set(x + w / 2, -th * .05 - .075 - (zi % 2) * .07, 0); l.renderOrder = 42; l.userData.holo = { t: "zone", i, zi }; card.add(l); pickables.push(l);
-        x += w;
-      });
-      const hint = label("区画を押すと、そこへ歩きます", null, Math.min(.42, tw * .6), { size: .16, bg: "rgba(18,12,6,.6)" }); hint.position.set(0, -th * .05 - .24, 0); card.add(hint);
+      const z1 = `600 ${tate ? 15 : 16}px ${MINCHO}`, z2 = `500 12.5px ${MINCHO}`, SA = 8, zh = 44, max = tate ? innerWidth - 24 : 620; const L = [[]]; let x = 0;
+      zs.forEach((z, zi) => { const k = `${z.ids.length} 景`, w = haba(z.name, z1) + 8 + haba(k, z2) + 26; if (x && x + w > max) { L.push([]); x = 0; } L.at(-1).push({ z, zi, k, w }); x += w + SA; });
+      for (const G of L) { const W = G.reduce((a, q) => a + q.w, 0) + SA * (G.length - 1); let x = -W / 2; y += 12;
+        for (const q of G) { const cx = x + q.w / 2; if (Math.abs(cx) < (G === L[0] ? tw / 2 - 6 : 1e4)) { const b = new THREE.Mesh(new THREE.PlaneGeometry(1.4 * pm_, 13 * pm_), sin); b.position.set(cx * pm_, -(y - 5.5) * pm_, -.002); b.renderOrder = 39; card.add(b); }
+          ita(q.w, zh - 8, (g, w, h) => { const a = haba(q.z.name, z1), b = haba(q.k, z2), x0 = (w - a - 7 - b) / 2; g.fillStyle = q.z.col || r.acc; g.fillRect(0, h - 3, w, 3); g.textAlign = "left"; g.fillStyle = "#2f2317"; g.font = z1; g.fillText(q.z.name, x0, h * .47); g.fillStyle = "#5c4a33"; g.font = z2; g.fillText(q.k, x0 + a + 7, h * .5); }, cx, y + (zh - 8) / 2, 0, 41, { t: "zone", i, zi: q.zi }); x += q.w + SA; }
+        y += zh - 8; }
     }
-    card.position.set(0, camera.aspect < .8 ? .33 : .05, -1.7); card.visible = true; cardT = 0; cardPos = me.clone();
+    cardP = pm_; cardOku();  card.visible = true; cardT = 0; cardPos = me.clone(); card.traverse(m => { if (m.material) m.material.opacity = 0; });
   }
   // 2026-10-14 11 人：スマホで区画の札「暮らし」「世界の雨」が碧の顔にかかった → 縦長では札を上へ（.12 → .33）
   function hideRoom() { card.visible = false; cardRoom = -1; }
+  function foldRoom() { if (card.visible && cardT < 9) cardT = 9; }   // そっと消しはじめる
 
   // ---------------------------------------------------------------- 毎こま
   function tick(dt, me, yaw, region, local, aoiPos, t) {
-    pm.g.rotation.y = t * .08;   // 台の模型はゆっくり回る
-    pedHint.position.y = 1.95 + Math.sin(t * 1.6) * .03;
-    { const pw = ped.getWorldPosition(new THREE.Vector3()); pedHint.visible = innerWidth >= 500 && !holo.visible && Math.hypot(me.x - pw.x, me.z - pw.z) > 2.6; }   // 近づいたら札を消す（2026-10-14 11 人：台の上の絵を半分隠した）
+    { const pw = ped.getWorldPosition(new THREE.Vector3()); const dx = me.x - pw.x, dz = me.z - pw.z, d = Math.hypot(dx, dz) || 1; pedHint.visible = innerWidth >= 500 && !holo.visible && d > 2.6; pedHint.position.set(dx / d * .54, .47, dz / d * .54); }   // 近づいたら札を消す（2026-10-14 11 人：台の上の絵を半分隠した）
     if (holo.visible) {
       openT += dt; const k = Math.min(1, openT / .35); holo.scale.setScalar(.6 + .4 * (1 - (1 - k) ** 3));
       const q = mapPt(me.x, me.z, region, local); meG.position.set(q.x, 4.2, q.z); meG.rotation.y = yaw + Math.PI; meLab.position.set(q.x, 9, q.z);
       if (aoiPos) { const a = mapPt(aoiPos.x, aoiPos.z, region, local); aoiMk.visible = true; aoiMk.position.set(a.x, 4, a.z); } else aoiMk.visible = false;
     }
     if (card.visible) {
-      cardT += dt; const k = Math.min(1, cardT / .5), s = .7 + .3 * (1 - (1 - k) ** 3);
-      card.scale.setScalar(s); card.position.y = (camera.aspect < .8 ? .33 : .05) + Math.sin(t * 1.3) * .006;
-      const away = cardPos && Math.hypot(me.x - cardPos.x, me.z - cardPos.z) > 3.2;
-      if (cardT > 11 || away) { const f = Math.max(0, 1 - (cardT > 11 ? (cardT - 11) / .6 : 1)); card.traverse(m => { if (m.material) m.material.opacity = Math.min(m.material.opacity, f); }); if (f <= 0 || away) hideRoom(); }
+      cardT += dt; const k = 1 - (1 - Math.min(1, cardT / .4)) ** 3; cardOku(k, Math.sin(t * 1.3) * .003);
+      if (cardT < 9 && cardPos && Math.hypot(me.x - cardPos.x, me.z - cardPos.z) > 3.2) cardT = 9;   // 奥へ歩きだしたら、早めに消える
+      const f = cardT > 9 ? Math.max(0, 1 - (cardT - 9) / .5) : k; card.traverse(m => { if (m.material) m.material.opacity = f; }); if (cardT > 9 && f <= 0) hideRoom();
     }
   }
   // 押されたもの：{ t: "open" | "hub" | "lib" | "room" | "zone", i, zi }
@@ -176,5 +164,5 @@ export function createHolo(o) {
     return m ? { ...m.userData.holo, dist: h0.distance, holo: isHolo(h0.object) } : null;
   }
   const isHolo = m => { while (m) { if (m === holo || m === card) return true; m = m.parent; } return false; };
-  return { open, close, showRoom, hideRoom, tick, hit, setFocus, get open_() { return holo.visible; }, get focus() { return focus; }, get cardRoom() { return cardRoom; }, ped, layoutHolo };
+  return { open, close, showRoom, hideRoom, foldRoom, tick, hit, setFocus, get open_() { return holo.visible; }, get focus() { return focus; }, get cardRoom() { return cardRoom; }, ped, layoutHolo };
 }

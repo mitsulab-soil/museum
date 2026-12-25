@@ -7,8 +7,8 @@ import { esc, credit } from "./common.js";
 // 2026-10-07 本人「図書館を別の場所として作らず、美術館の中に書架の部屋を一室設け」→ 円堂の玄関わきの扉から入る、地上の一室（座標はこの部屋の中のもの。+z が円堂の側＝入口）
 // 2026-10-08 本人「書架の間の入口だけ小さい」→ ほかの部屋の入口（半幅 2.5 m・アーチの頂 5.2 m）とそろえた
 export const LIB = { Y: 0, X: 4.4, Z: 7.2, H: 6.2, DOOR: 2.5, DOORH: 5.2 };
-const DISP = { z: -5.0, w: 2.4, d: .7 };                 // 奥の「百景の棚」（表紙を見せて並べる）
-const TABLES = [[-2.5, 1.4]];                            // 読書の机（一台）
+const DISP = { z: -5.0, w: 2.55, d: .7 };                 // 奥の「百景の棚」（表紙を見せて並べる）
+const TABLES = [[-2.2, 1.4]];                             // 読書の机（一台）
 const DISP2 = { x: 3.2, z: 1.4, w: .7, d: .6 };          // 右の小さな台（百景のほかの本）。表紙を部屋のまん中（−x）へ
 // 本の一覧：百景の八冊（rooms）と、ほかの本（window.BOOKS＝_dev/build_books.py）
 export function bookList(rooms) {
@@ -17,137 +17,58 @@ export function bookList(rooms) {
 
 export function libWalkable(x, z) {
   if (Math.abs(x) < LIB.DOOR - .7 && z > LIB.Z - 1.2 && z < LIB.Z + 1.2) return true;   // 入口（円堂からの扉）
-  if (Math.abs(x) > LIB.X - .8 || Math.abs(z) > LIB.Z - .8) return false;
+  if (Math.abs(x) > LIB.X - 1.25 || Math.abs(z) > LIB.Z - 1.1) return false;
+  if (Math.abs(x + 2.9) < .5 && Math.abs(z + 2.0) < .55 || Math.abs(x - 2.9) < .5 && Math.abs(z - 4.1) < .55) return false;   // はしごの足もと
   if (Math.abs(x) < DISP.w + .5 && Math.abs(z - DISP.z) < DISP.d + .5) return false;
   for (const [tx, tz] of TABLES) if (Math.abs(x - tx) < 1.5 && Math.abs(z - tz) < 2.3) return false;
   if (Math.abs(x - DISP2.x) < DISP2.d + .5 && Math.abs(z - DISP2.z) < DISP2.w + .5) return false;
   return true;
 }
 
-// 3D の閲覧室を建てる。put（まとめて描く）・textPlane などは museum.js から借りる
+// 書架の間（写実。2026-12-25）：建物・書架・机・灯りは館の部品 syoka（building.js）、本と表紙の描き方は syoka.js。ここでは、押せる物と、歩ける所の面を置く
 export function buildLibrary(ctx) {
-  const { THREE, world, put, flush, mats, TX, textPlane, fit, rooms, NAMES, clickables, floors, isTouch, MINCHO, GOTH } = ctx;
-  const Y = LIB.Y, V = (x, y, z) => new THREE.Vector3(x, Y + y, z);
-  const shelfWall = new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: .8 });
-  // 床・絨毯・壁・天井
-  const fm = new THREE.MeshStandardMaterial({ ...mats.parquet, color: 0x7a5a40, roughness: .55, envMapIntensity: .5 });
-  const fl = new THREE.Mesh(new THREE.PlaneGeometry(2 * LIB.X, 2 * LIB.Z), fm);
-  { const uv = fl.geometry.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * 2 * LIB.X / 2.2, uv.getY(k) * 2 * LIB.Z / 2.2); }
-  fl.rotation.x = -Math.PI / 2; fl.position.set(0, Y, 0); world.add(fl); floors.push(fl);
-  const rug = new THREE.Mesh(new THREE.PlaneGeometry(6, 9), new THREE.MeshStandardMaterial({ map: TX.runner("#5a1c16", "#c9a45c"), roughness: .95, ...(mats.carpetNor ? { normalMap: (n => (n.repeat.set(10, 15), n))(mats.carpetNor.clone()), normalScale: new THREE.Vector2(.6, .6) } : {}) }));
-  rug.rotation.x = -Math.PI / 2; rug.position.set(0, Y + .005, 1.2); world.add(rug);
-  const wallM = new THREE.MeshStandardMaterial({ color: 0x2e3a2c, roughness: .9 });
-  for (const s of [-1, 1]) {
-    put("libwall", wallM, new THREE.BoxGeometry(.3, LIB.H, 2 * LIB.Z), V(s * (LIB.X + .15), LIB.H / 2, 0));
-    put("libwall", wallM, new THREE.BoxGeometry(LIB.X - LIB.DOOR, LIB.H, .3), V(s * (LIB.X + LIB.DOOR) / 2, LIB.H / 2, LIB.Z + .15));
-  }
-  put("libwall", wallM, new THREE.BoxGeometry(2 * LIB.X, LIB.H, .3), V(0, LIB.H / 2, -LIB.Z - .15));
-  put("libwall", wallM, new THREE.BoxGeometry(2 * LIB.DOOR, LIB.H - LIB.DOORH, .3), V(0, LIB.DOORH + (LIB.H - LIB.DOORH) / 2, LIB.Z + .15));
-  put("libceil", new THREE.MeshStandardMaterial({ color: 0x24170e, roughness: .9 }), new THREE.PlaneGeometry(2 * LIB.X, 2 * LIB.Z), V(0, LIB.H, 0), 0, Math.PI / 2);
-  for (let z = -LIB.Z + 1; z < LIB.Z; z += 2) put("libwood", mats.darkWood, new THREE.BoxGeometry(2 * LIB.X, .3, .24), V(0, LIB.H - .15, z));
-  for (const x of [-LIB.X + 2.5, 0, LIB.X - 2.5]) put("libwood", mats.darkWood, new THREE.BoxGeometry(.24, .32, 2 * LIB.Z), V(x, LIB.H - .16, 0));
-  // 書架（四方の壁ぞい・天井まで）：棚板と縦の仕切りは木、本は一つの InstancedMesh（色ちがい）
-  const SH = 7, RW = .78, CD = .42, H0 = .3;
-  const runs = [];   // [x0,z0,x1,z1, 内向きの法線 nx,nz]
-  runs.push([-LIB.X + CD / 2, -LIB.Z, -LIB.X + CD / 2, LIB.Z, 1, 0], [LIB.X - CD / 2, -LIB.Z, LIB.X - CD / 2, LIB.Z, -1, 0], [-LIB.X, -LIB.Z + CD / 2, LIB.X, -LIB.Z + CD / 2, 0, 1], [-LIB.X, LIB.Z - CD / 2, LIB.X, LIB.Z - CD / 2, 0, -1]);
-  const pal = [0x5b1f1a, 0x2f4a3a, 0x3a2a1a, 0x24304a, 0x6b4a22, 0x4a1e2e, 0x2a3a3a, 0x7a5a30, 0x3d2c4a, 0x1e2a22, 0x8a6a3a, 0x5a4a32];
-  const books = []; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (const [x0, z0, x1, z1, nx, nz] of runs) {
-    const len = Math.hypot(x1 - x0, z1 - z0), ax = (x1 - x0) / len, az = (z1 - z0) / len, rotY = Math.atan2(nx, nz);
-    const door = nz < 0;   // +z の壁（入口）：入口の上だけに棚
-    const isGap = t => door && Math.abs(x0 + ax * t) < LIB.DOOR + .1;
-    for (let r = 0; r <= SH; r++) {
-      if (door) { for (const s of [-1, 1]) put("libwood", mats.darkWood, new THREE.BoxGeometry(LIB.X - LIB.DOOR, .05, CD), V(s * (LIB.X + LIB.DOOR) / 2, H0 + r * RW - .03, z0)); if (H0 + r * RW > LIB.DOORH + .1) put("libwood", mats.darkWood, new THREE.BoxGeometry(2 * LIB.DOOR, .05, CD), V(0, H0 + r * RW - .03, z0)); }
-      else put("libwood", mats.darkWood, new THREE.BoxGeometry(len, .05, CD), V((x0 + x1) / 2, H0 + r * RW - .03, (z0 + z1) / 2), Math.abs(nx) ? Math.PI / 2 : 0);
-    }
-    for (let t = 0; t <= len; t += 1.6) if (!isGap(t)) put("libwood", mats.woodMat, new THREE.BoxGeometry(.08, SH * RW + .3, CD + .04), V(x0 + ax * t, (SH * RW + .3) / 2 + .05, z0 + az * t), rotY);
-    for (let r = 0; r < SH; r++) {
-      let t = .1;
-      while (t < len - .1) {
-        const w = .035 + rnd() * .055, h = .2 + rnd() * .3 * (RW - .1) / .5 * .55, gap = rnd() < .04 ? .25 : .004;
-        if (rnd() < .025 || (isGap(t) && H0 + r * RW < LIB.DOORH + .1)) { t += .3; continue; }
-        books.push({ x: x0 + ax * (t + w / 2), z: z0 + az * (t + w / 2), y: H0 + r * RW + h / 2, w, h, d: .2 + rnd() * .12, rot: rotY, c: pal[Math.floor(rnd() * pal.length)], lean: rnd() < .03 ? (rnd() - .5) * .3 : 0, nx, nz });
-        t += w + gap;
-      }
-    }
-  }
-  if (isTouch) for (let k = books.length - 1; k > 0; k -= 3) books.splice(k, 1);   // スマホは本の数を減らす（見た目はほぼ同じ）
-  const bg = new THREE.BoxGeometry(1, 1, 1), bm = new THREE.MeshStandardMaterial({ roughness: .7, envMapIntensity: .3 });
-  const inst = new THREE.InstancedMesh(bg, bm, books.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
-  books.forEach((b, k) => {
-    e.set(0, b.rot, b.lean); q.setFromEuler(e);
-    const off = CD / 2 - b.d / 2 - .02; m4.compose(new THREE.Vector3(b.x + b.nx * off, Y + b.y, b.z + b.nz * off), q, new THREE.Vector3(b.w, b.h, b.d));
-    inst.setMatrixAt(k, m4); inst.setColorAt(k, col.setHex(b.c).multiplyScalar(.7 + rnd() * .5));
-  });
-  world.add(inst);
-  // 梯子（左右の書架に立てかける）と真鍮の手すり
-  for (const s of [-1, 1]) {
-    const x = s * (LIB.X - .9), z = -s * 2.6;
-    put("libbrass", mats.brassMat, new THREE.BoxGeometry(.04, .04, 2 * LIB.Z - 1), V(s * (LIB.X - .5), 5.4, 0));
-    for (const dz of [-.28, .28]) put("libwood", mats.woodMat, new THREE.BoxGeometry(.07, 5.6, .07), V(x + s * .05, 2.8, z + dz), 0, 0);
-    for (let y = .4; y < 5.5; y += .4) put("libwood", mats.darkWood, new THREE.BoxGeometry(.05, .04, .56), V(x + s * .05, y, z));
-  }
-  // 読書の机と、緑の笠のランプ
-  const lampGlow = new THREE.MeshBasicMaterial({ color: 0xfff0c8, toneMapped: false });
-  const shade = new THREE.MeshStandardMaterial({ color: 0x1f5a3a, roughness: .35, metalness: .2, emissive: 0x0d3a22, emissiveIntensity: .6 });
-  for (const [tx, tz] of TABLES) {
-    put("libwood", mats.darkWood, new THREE.BoxGeometry(2.0, .08, 3.6), V(tx, .78, tz));
-    for (const [lx, lz] of [[-.85, -1.6], [.85, -1.6], [-.85, 1.6], [.85, 1.6]]) put("libwood", mats.darkWood, new THREE.BoxGeometry(.08, .76, .08), V(tx + lx, .38, tz + lz));
-    for (const dz of [-1, 1]) {
-      put("libbrass", mats.brassMat, new THREE.CylinderGeometry(.02, .02, .4, 8), V(tx, 1.02, tz + dz));
-      put("libshade", shade, new THREE.CylinderGeometry(.1, .2, .14, 16, 1, true), V(tx, 1.25, tz + dz));
-      const g = new THREE.Mesh(new THREE.CircleGeometry(.18, 16), lampGlow); g.rotation.x = Math.PI / 2; g.position.copy(V(tx, 1.19, tz + dz)); world.add(g);
-      const pool = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.8), mats.poolMat); pool.rotation.x = -Math.PI / 2; pool.position.copy(V(tx, .825, tz + dz)); world.add(pool);
-      for (const sx of [-1, 1]) put("libwood", mats.woodMat, new THREE.BoxGeometry(.5, .5, .5), V(tx + sx * 1.35, .25, tz + dz));
-    }
-  }
-  // 吊りランプ
-  for (const [x, z] of [[-2, -4], [2, -4], [-2, 1.4], [2, 1.4], [0, 5]]) {
-    const g = new THREE.Mesh(new THREE.SphereGeometry(.22, 16, 10), lampGlow); g.position.copy(V(x, 4.4, z)); world.add(g);
-    put("libbrass", mats.brassMat, new THREE.CylinderGeometry(.01, .01, LIB.H - 4.6, 4), V(x, 4.5 + (LIB.H - 4.6) / 2, z));
-  }
-  // まん中の「百景の棚」：表紙を見せて二段に四冊ずつ。押すと、前まで行って本がひらく
-  put("libwood", mats.woodMat, new THREE.BoxGeometry(DISP.w * 2 + .3, 2.5, DISP.d), V(0, 1.25, DISP.z - .05));
-  put("libwood", mats.darkWood, new THREE.BoxGeometry(DISP.w * 2 + .5, .12, DISP.d + .2), V(0, 2.56, DISP.z - .05));
-  const title = textPlane(3.2, .42, (g, w, h) => { g.fillStyle = "#2a1c10"; g.fillRect(0, 0, w, h); g.strokeStyle = "#c9a45c"; g.lineWidth = 6; g.strokeRect(4, 4, w - 8, h - 8);
-    g.fillStyle = "#e7cf93"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, `${NAMES.series}　${rooms.length}冊`, w * .9, `600 %px ${MINCHO}`, Math.round(h * .55)); g.fillText(`${NAMES.series}　${rooms.length}冊`, w / 2, h / 2); }, 1024);
-  title.position.copy(V(0, 2.35, DISP.z + DISP.d / 2 - .03)); world.add(title);
-  const featured = [];
-  rooms.forEach((r, i) => {
-    const row = i < 4 ? 0 : 1, c = i % 4, x = (c - 1.5) * 1.1, y = row ? .78 : 1.62;
-    const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.1, .04, .3), mats.brassMat); shelf.position.copy(V(x, y - .33, DISP.z + DISP.d / 2 + .1)); world.add(shelf);
-    const cover = new THREE.Mesh(new THREE.BoxGeometry(.5, .66, .085), [mats.paperEdge, mats.paperEdge, mats.paperEdge, mats.paperEdge, new THREE.MeshStandardMaterial({ map: coverTex(THREE, { name: r.name, desc: r.desc, acc: r.acc, motif: r.slug }, NAMES, MINCHO, GOTH), roughness: .6, envMapIntensity: .4, emissive: 0xffffff, emissiveIntensity: .12 }), mats.paperEdge]);
-    cover.material[4].emissiveMap = cover.material[4].map;
-    cover.position.copy(V(x, y, DISP.z + DISP.d / 2 + .1)); cover.rotation.x = -.12; world.add(cover);
-    const pool = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.0), mats.poolMat); pool.position.copy(V(x, y + .1, DISP.z + DISP.d / 2 + .02)); world.add(pool);
-    cover.userData = { book: i }; clickables.push(cover);
-    featured.push({ i, mesh: cover, base: cover.position.clone(), stand: new THREE.Vector3(x * .7, 0, DISP.z + 2.3), look: new THREE.Vector3(x, 0, DISP.z) });
-  });
-  // 右の小さな台：百景のほかの本（観天望気ほか）。表紙を部屋のまん中（−x）へ向ける
-  const extra = (window.BOOKS || []);
-  if (extra.length) {
-    put("libwood", mats.woodMat, new THREE.BoxGeometry(DISP2.d, 1.0, DISP2.w * 2 + .3), V(DISP2.x, .5, DISP2.z));
-    put("libwood", mats.darkWood, new THREE.BoxGeometry(DISP2.d + .2, .1, DISP2.w * 2 + .5), V(DISP2.x, 1.05, DISP2.z));
-    const t2 = textPlane(1.4, .3, (g, w, h) => { g.fillStyle = "#2a1c10"; g.fillRect(0, 0, w, h); g.strokeStyle = "#c9a45c"; g.lineWidth = 6; g.strokeRect(4, 4, w - 8, h - 8);
-      g.fillStyle = "#e7cf93"; g.textAlign = "center"; g.textBaseline = "middle"; fit(g, "百景のほかの本", w * .9, `600 %px ${MINCHO}`, Math.round(h * .55)); g.fillText("百景のほかの本", w / 2, h / 2); }, 1024);
-    t2.position.copy(V(DISP2.x - DISP2.d / 2 - .02, .78, DISP2.z)); t2.rotation.y = -Math.PI / 2; world.add(t2);
-    extra.forEach((b, k) => {
-      const i = rooms.length + k, z = DISP2.z + (k - (extra.length - 1) / 2) * .62, y = 1.42;
-      const mat = new THREE.MeshStandardMaterial({ map: coverTex(THREE, b, NAMES, MINCHO, GOTH), roughness: .6, envMapIntensity: .4, emissive: 0xffffff, emissiveIntensity: .12 }); mat.emissiveMap = mat.map;
-      const cover = new THREE.Mesh(new THREE.BoxGeometry(.5, .66, .085), [mats.paperEdge, mats.paperEdge, mats.paperEdge, mats.paperEdge, mat, mats.paperEdge]);
-      cover.position.copy(V(DISP2.x, y, z)); cover.rotation.set(0, -Math.PI / 2, 0); cover.rotateX(-.35); world.add(cover);
-      cover.userData = { book: i }; clickables.push(cover);
-      featured.push({ i, mesh: cover, base: cover.position.clone(), stand: new THREE.Vector3(DISP2.x - 2.0, 0, z), look: new THREE.Vector3(DISP2.x, 0, z), side: true });
-    });
-  }
-  flush();
-  // 読書の机（左の机）：ひらいた本を置いておく。本を手にとると、ここへ来て読む
-  { const tx = TABLES[0][0], tz = TABLES[0][1], pm = new THREE.MeshStandardMaterial({ color: 0xf3ead6, roughness: .85 });
-    for (const sx of [-1, 1]) { const pg = new THREE.Mesh(new THREE.PlaneGeometry(.42, .58), pm); pg.rotation.set(-Math.PI / 2, 0, 0); pg.rotation.y = sx * .06; pg.position.copy(V(tx + sx * .22, .83, tz)); world.add(pg); }
-    put("libwood", mats.darkWood, new THREE.BoxGeometry(.9, .03, .62), V(tx, .81, tz)); }
-  flush();
+  const { THREE, world, hall: H, th, kakusu, fit, rooms, NAMES, clickables, floors, blockers, ceils, sp, renderer, scene, camera, EX, MINCHO, GOTH } = ctx, Z0 = 7.7;   // Z0：館の部品の奥行き 0（円堂の壁の芯）
+  const nuri = new THREE.MeshBasicMaterial(), kakusi = (w, h, d, x, y, z, to) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), nuri); m.position.set(x, y, z); m.visible = false; world.add(m); m.updateWorldMatrix(true, false); to.push(m); };
+  kakusi(8.4, .02, 14.9, 0, -.01, .25, floors); kakusi(8.4, .1, 14.9, 0, 6.2, .25, ceils);
+  for (const s of [-1, 1]) kakusi(.5, 6.2, 14.9, s * 3.95, 3.1, .25, blockers); kakusi(8.4, 6.2, .5, 0, 3.1, -6.95, blockers); kakusi(5.1, 2.6, .7, 0, 1.3, -5.0, blockers); kakusi(1.3, .78, 3.2, -2.2, .39, 1.4, blockers); kakusi(.6, 1.05, 1.8, 3.2, .52, 1.4, blockers);
+  const featured = [], N = rooms.length;
+  rooms.forEach((r, i) => { const x = (i % 4 - 1.5) * 1.1; featured.push({ i, mesh: null, base: new THREE.Vector3(), stand: new THREE.Vector3(x * .7, 0, DISP.z + 2.3), look: new THREE.Vector3(x, 0, DISP.z) }); });
+  (window.BOOKS || []).forEach((b, k) => featured.push({ i: N + k, mesh: null, base: new THREE.Vector3(), stand: new THREE.Vector3(DISP2.x - 2.0, 0, DISP2.z), look: new THREE.Vector3(DISP2.x, 0, DISP2.z), side: true }));
   const desk = { stand: new THREE.Vector3(TABLES[0][0] + 2.0, 0, TABLES[0][1]), look: new THREE.Vector3(TABLES[0][0], 0, TABLES[0][1]) };
-  return { featured, desk, tick(dt, t, hoverI) { for (const f of featured) { if (f.side) continue; const want = f.i === hoverI ? .12 : 0; f.mesh.position.z += (f.base.z + want - f.mesh.position.z) * Math.min(1, dt * 8); } } };
+  const lib = { featured, desk, ready: null, kumu, tick };
+  // 本と表紙をならべる（歩けるようになってから。はじめの一枚には写らない）
+  function kumu() { return lib.ready ||= (async () => {
+    const [{ syokaMono }] = await Promise.all([import("./syoka.js?v=20261225a"), H.yomuSyo()]); if (!H.B.st.hon) return;
+    const S = syokaMono({ B: H.B, th, sp }), g = new THREE.Group(); g.position.z = Z0; g.add(S.group);
+    const list = bookList(rooms); S.HY.slice(0, featured.length).forEach((h, k) => {
+      const f = featured[k], b = list[k], o = new THREE.Group(), a = new THREE.Vector3(h[4], h[5], h[6]), up = new THREE.Vector3(h[7], h[8], h[9]), w = a.length(), hh = up.length(); a.normalize(); up.normalize(); const n = a.clone().cross(up);
+      o.matrix.makeBasis(a, up, n).setPosition(new THREE.Vector3(h[1], h[2], h[3]).addScaledVector(a, w / 2).addScaledVector(up, hh / 2)); o.matrix.decompose(o.position, o.quaternion, o.scale);
+      const cover = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), S.hyousi(h, coverTex(THREE, { name: b.name, desc: b.desc, acc: b.acc, motif: b.motif }, NAMES, MINCHO, GOTH))); cover.userData = { book: f.i }; clickables.push(cover); o.add(cover);
+      const K = new H.Kata(), c = new THREE.Color(b.acc).multiplyScalar(.30); for (const z of [-.0035, -.0745]) { K.zai(H.Z.kami, .4, [c.r, c.g, c.b]); K.oku2(0, 0, z).hako(w, hh, .006, .0015); K.modoru(); } K.oku2(-w / 2 + .003, 0, -.039).hako(.006, hh, .074, .002); K.modoru(); K.zai(H.Z.kami, .6, [1, .96, .86], .8); K.oku2(.002, 0, -.039).hako(w - .018, hh - .016, .064, .001); K.modoru(); o.add(H.mesh(K, -2));
+      if (f.side) { const q = new H.Kata(); q.zai(H.Z.sin); for (const s of [-1, 1]) { q.kuda([[s * .13, -hh / 2 + .004, .03], [s * .13, -hh / 2 - .002, -.02], [s * .13, -hh / 2 + .02, -.09], [s * .13, .06, -.085]], .004, 6); q.kuda([[s * .13, .05, -.085], [s * .11, -hh / 2 - .002, -.30]], .004, 6); } o.add(H.mesh(q, -2)); }
+      f.mesh = o; f.base.copy(o.position); g.add(o); });
+    // 机の上の、ひらいた本：左に絵、右にその題と、ひとこと
+    if (S.HIRA) { const h = S.HIRA, A = [h[4], h[5], h[6]], U = [h[7], h[8], h[9]], NX = 14, p = [], uv = [], nn = [], ix = [], hi = t => .006 + .017 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.abs(t - .5) * 2 + .04)), .55); for (let j = 0; j <= 1; j++) for (let i = 0; i <= 2 * NX; i++) { const t = i / (2 * NX), e = .004, d = (hi(t + e) - hi(t - e)) / (2 * e) / .44; p.push(h[1] + A[0] * t + U[0] * j, h[2] + hi(t), h[3] + A[2] * t + U[2] * j); const m = new THREE.Vector3(0, 1, 0).addScaledVector(new THREE.Vector3(...A).normalize(), -d * .8).normalize(); nn.push(m.x, m.y, m.z); uv.push(t, j); } for (let i = 0; i < 2 * NX; i++) { const a = i, b = i + 1, c = i + 2 * NX + 1, d = c + 1; ix.push(a, b, d, a, d, c); }
+      const G = new THREE.BufferGeometry(); G.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); G.setAttribute("normal", new THREE.Float32BufferAttribute(nn, 3)); G.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); G.setIndex(ix); const bk = new THREE.Mesh(G, S.hyousi(h, hiraki(THREE, EX(), MINCHO, fit), 1)); bk.material.side = THREE.DoubleSide; bk.raycast = () => {}; g.add(bk);
+      const K = new H.Kata(); K.zai(H.Z.kami, .4, [.16, .075, .045]); K.oku2(h[1] + (A[0] + U[0]) / 2, h[2] - .0005, h[3] + (A[2] + U[2]) / 2).hako(Math.abs(U[0]) + .012, .004, Math.abs(A[2]) + .014, .001); K.modoru(); g.add(H.mesh(K, -2)); }
+    // 棚の題
+    { const c = document.createElement("canvas"); c.width = 1024; c.height = 128; const q = c.getContext("2d"); q.textAlign = "center"; q.textBaseline = "middle"; const s = `${NAMES.series}　${N}冊`; fit(q, s, 900, `600 %px ${MINCHO}`, 84); q.fillStyle = "rgba(20,10,4,.6)"; q.fillText(s, 514, 68); q.fillStyle = "#dcb976"; q.fillText(s, 512, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1.76, .22), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); m.position.set(0, 2.36, -12.347); m.raycast = () => {}; g.add(m); }
+    try { await renderer.compileAsync(g, camera, scene); } catch (e) {}
+    world.add(g); world.updateMatrixWorld(true); lib.g = g; lib.S = S;
+  })().catch(e => console.warn("書架の間：", e?.message ?? e)); }
+  function tick(dt, t, hoverI) { if (!lib.g) return; const on = H.B.st.syo; if (lib.g.visible !== on) lib.g.visible = on; if (!on) return; for (const f of featured) { if (f.side || !f.mesh) continue; const want = f.i === hoverI ? .12 : 0; f.mesh.position.z += (f.base.z + want - f.mesh.position.z) * Math.min(1, dt * 8); } }
+  return lib;
+}
+// ひらいた本の見開き：左の頁に広間の絵の一枚、右の頁にその題と作者（縦書き）
+function hiraki(THREE, EX, MINCHO, fit) {
+  const c = document.createElement("canvas"); c.width = 1408; c.height = 960; const g = c.getContext("2d"); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const kaku = im => { g.fillStyle = "#efe5cf"; g.fillRect(0, 0, 1408, 960); for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(${120 + k % 60},${96 + k % 40},60,.035)`; g.fillRect((k * 7919) % 1408, (k * 104729) % 960, 2 + k % 9, 1); }
+    const s = g.createLinearGradient(560, 0, 848, 0); s.addColorStop(0, "rgba(70,45,20,0)"); s.addColorStop(.5, "rgba(50,30,12,.42)"); s.addColorStop(1, "rgba(70,45,20,0)"); g.fillStyle = s; g.fillRect(560, 0, 288, 960);
+    if (im) { const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, k = Math.min(500 / w, 740 / h); g.drawImage(im, 330 - w * k / 2, 480 - h * k / 2, w * k, h * k); }
+    const it = EX?.items?.[0]?.w || EX?.items?.[0] || {}, tate = (s, x, y, z, col) => { g.font = `600 ${z}px ${MINCHO}`; g.fillStyle = col; g.textAlign = "center"; g.textBaseline = "middle"; [...s].forEach((q, j) => g.fillText(q, x, y + j * z * 1.12)); };
+    tate(String(it.title || "梅に鶯").replace(/[（(].*/, "").slice(0, 10), 1210, 190, 54, "#2c2016"); tate(String(it.artist || it.by || "").replace(/[（(].*/, "").slice(0, 8), 1110, 240, 36, "#4a3827"); t.needsUpdate = true; };
+  const im = EX?.items?.[0]?.tex?.image || EX?.items?.[0]?.full?.material?.uniforms?.map?.value?.image; kaku(im && (im.complete ?? true) ? im : null); return t;
 }
 
 // 表紙（布の地・金の縁・題・連作の一行・主題のしるし）
@@ -230,12 +151,12 @@ export function createReader({ rooms, T, NAMES, PAGES, openZoom, onSpread, onClo
       if (R.t === "kitem") { const g = b.groups[R.g], it = g.items[R.i]; return `<div class="pin"><div class="kick">${esc(g.name)}</div><h2>${esc(S.h)}</h2><p>${esc(it.meaning)}</p>${it.layers.map(([a, t]) => `<h3>${esc(a)}</h3><p>${esc(t)}</p>`).join("")}<h3>どこで確かめたか（典拠）</h3><p style="font-size:15px">${esc(it.src)}</p></div>${folio}`; }
       if (R.t === "colophon") return `<div class="pin"><div class="kick">奥付</div><h2>${esc(b.name)}</h2><p>${esc(NAMES.library)} 蔵。中身は mitsulab の作品のデータから、そのまま組みました。典拠は各頁に。</p></div>${folio}`;
     }
-    if (R.t === "intro") return `<div class="pin"><div class="kick">はじめに</div><h2>${esc(r.name)}</h2><p>${esc(r.desc)}。</p><p>この本には、${r.kei.length} の景と、${r.n} 点の絵・写真・ことばが収めてあります。左の頁に絵、右の頁に文。めくると、${esc(NAMES.guide)}が読みます。</p></div>${folio}`;
+    if (R.t === "intro") return `<div class="pin"><div class="kick">はじめに</div><h2>${esc(r.name)}</h2><p>${esc(r.desc)}。</p><p>この本には、${r.kei.length} の景と、${r.n} 点の絵・写真・ことばが収めてあります。${single() ? "上に絵、下に文" : "左の頁に絵、右の頁に文"}。めくると、${esc(NAMES.guide)}が読みます。</p></div>${folio}`;
     if (R.t === "toc") return `<div class="pin"><div class="kick">目次</div><h2>目次</h2><ul class="toc">${r.kei.map(k => { const j = st.sp.findIndex(x => x.R.t === "kei" && x.R.k === k.id); return `<li><button data-go="${j}"><span>${esc(k.no || "")}</span><span>${esc(k.name)}</span><small>${j + 1}</small></button></li>`; }).join("")}</ul></div>${folio}`;
     if (R.t === "colophon") return `<div class="pin"><div class="kick">奥付</div><h2>${esc(r.name)}</h2><p>${esc(NAMES.library)} 蔵。中身は mitsulab の連作《${esc(NAMES.series)}》のデータから組みました。図版は保護期間の満了した美術作品（各館のオープンアクセス・CC0／パブリックドメイン）と、Wikimedia Commons の CC の写真です。一点ごとの権利と元のページは、各頁の札にあります。CC BY-SA の写真は、この画面の中だけで使います。</p><p><a href="${esc(r.page)}" target="_blank" rel="noopener">${esc(NAMES.series)}で「${esc(r.name)}」をひらく</a></p></div>${folio}`;
     const k = keiOf(r, R.k);
     if (R.t === "kei") { const sub = S.h !== k.name ? `<p class="sub">${esc(k.no || "")}　${esc(k.name)}　<span class="yomi">${esc(k.yomi)}</span></p>` : `<div class="yomi">${esc(k.yomi)}　${esc(k.en || "")}</div>`;
-      return `<div class="pin" style="--c:${r.acc}"><div class="kick">${esc(k.no || "")}</div><h2>${esc(S.h)}</h2>${sub}<p>${esc(k.lead)}</p>${k.invite ? `<h3>やってみる</h3><p>${esc(k.invite)}</p>` : ""}${(b => b ? `<h3>左の絵の背景</h3><p>${esc(b)}</p>` : "")(window.HAIKEI?.[r.slug]?.[k.id]?.w?.[S.L.wi]?.[2])}${k.snd ? `<h3>借りた録音</h3><p style="font-size:15px">${esc(k.snd.label)}（${esc(k.snd.where)}）。録音者・権利は${esc(NAMES.museum)}の札に。</p>` : ""}</div>${folio}`; }
+      return `<div class="pin" style="--c:${r.acc}"><div class="kick">${esc(k.no || "")}</div><h2>${esc(S.h)}</h2>${sub}<p>${esc(k.lead)}</p>${k.invite ? `<h3>やってみる</h3><p>${esc(k.invite)}</p>` : ""}${(b => b ? `<h3>${single() ? "上" : "左"}の絵の背景</h3><p>${esc(b)}</p>` : "")(window.HAIKEI?.[r.slug]?.[k.id]?.w?.[S.L.wi]?.[2])}${k.snd ? `<h3>借りた録音</h3><p style="font-size:15px">${esc(k.snd.label)}（${esc(k.snd.where)}）。録音者・権利は${esc(NAMES.museum)}の札に。</p>` : ""}</div>${folio}`; }
     if (R.t === "hito") { const h = window.HAIKEI?.[r.slug]?.[k.id]?.h || []; return `<div class="pin"><div class="kick">${esc(k.no || "")}　${esc(k.name)}</div><h2>${esc(S.h)}</h2>${h.map(([a, p, t]) => `<h3>${esc(a)}　<small>${esc(p)}</small></h3><p>${esc(t)}</p>`).join("")}</div>${folio}`; }
     if (R.t === "layers") return `<div class="pin"><div class="kick">${esc(k.no || "")}　${esc(k.name)}　景のはなし</div><h2>${esc(S.h)}</h2>${k.layers.map(([a, t]) => `<h3>${esc(a)}</h3><p>${esc(t)}</p>`).join("")}</div>${folio}`;
     const w = k.works[R.wi], hb = window.HAIKEI?.[r.slug]?.[k.id]?.w?.[R.wi], bg = hb?.[2], note = hb ? hb[0] + hb[1] : w.note;   // 作品の背景（2026-12-11）

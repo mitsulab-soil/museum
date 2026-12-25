@@ -11,7 +11,7 @@
    表と裏に厚みを持たせ、ふくらみの向きで陰をつける（元の絵の色と筆致はそのまま）。「タッチすると反応する」→ 種に合った反応（飛び上がる・跳ねる・身をひるがえす）。 */
 
 import * as THREE_ from "three";
-import { createCreatures } from "./creatures3d.js";
+import { createCreatures } from "./creatures3d.js?v=20261225a";
 const CR = createCreatures(THREE_);
 const VS = `uniform float uA, uB, uMode, uWave, uWaveK, uWaveP, uShim, uT, uThick; uniform vec2 uP0, uDir, uTexel; uniform float uLen, uSide; uniform sampler2D uMap;
 varying vec2 vUv; varying float vShade; varying vec3 vN;
@@ -55,7 +55,7 @@ const STYLE = {
 };
 
 export function createExhibit(o) {
-  const { THREE, world, rooms, FACES, WF, clickables, giltMat, brassMat, camera, getRM, onLanded } = o;
+  const { THREE, world, rooms, FACES, WF, clickables, camera, getRM, onLanded } = o;
   const ANIM = window.ANIM || [];
   const TL = new THREE.TextureLoader();
   const items = [];
@@ -75,7 +75,8 @@ export function createExhibit(o) {
       const nrm = new THREE.Vector2(-x, -z).normalize();
       items.push(build(a, r, { p: new THREE.Vector2(nrm.y, -nrm.x), th: Math.atan2(-x, -z), easel: true, x, z }, 1, false));
       // 当たり判定（2026-11-03）：画架は横に長いので、幅の向きに三つの円で囲む（目が絵の中へ入らない）
-      for (const k of [-.75, 0, .75]) o.OBST?.push({ x: x + nrm.y * k, z: z - nrm.x * k, r: k ? 1.0 : 1.25 });
+      const e = { x, z, nx: nrm.x, nz: nrm.y, w: items.at(-1).w / 2 };
+      for (const k of [-.75, 0, .75]) o.OBST?.push({ x: x + nrm.y * k, z: z - nrm.x * k, r: k ? 1.0 : 1.25, e, main: !k });   // e：画架そのものの大きさ（碧は、絵のすぐ横に立てる）
     } else { const sl = extraSlots.shift(); if (!sl) continue; items.push(build(a, r, sl.f, sl.v, true)); }
   }
 
@@ -83,24 +84,11 @@ export function createExhibit(o) {
     const [iw, ih] = a.size, ar = iw / ih, maxW = big ? 1.9 : 1.7, maxH = big ? 2.2 : 2.0;   // 2026-10-07 本人「企画展の絵をもう少し大きく」
     let w = maxW, h = w / ar; if (h > maxH) { h = maxH; w = h * ar; }
     const g = new THREE.Group();
-    if (f.easel) {   // 自立の台（木の脚・真鍮の受け）
-      g.position.set(f.x, 2.02, f.z); g.rotation.y = f.th; world.add(g);
-      const legM = o.darkWood || giltMat;
-      for (const sx of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(.08, 2.6, .08), legM); leg.position.set(sx * (w / 2 + .05), -.72, -.12); leg.rotation.z = sx * .05; g.add(leg); }
-      const back = new THREE.Mesh(new THREE.BoxGeometry(.07, 2.4, .07), legM); back.position.set(0, -.8, -.5); back.rotation.x = -.32; g.add(back);
-      const ledge = new THREE.Mesh(new THREE.BoxGeometry(w + .3, .06, .16), brassMat); ledge.position.set(0, -h / 2 - .1, .02); g.add(ledge);
-      if (o.poolMat) { const pool = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), o.poolMat); pool.rotation.x = -Math.PI / 2; pool.position.set(0, -2.01, .6); g.add(pool); }
-    } else { const p = WF(f, -.62, v); g.position.set(p.x, 2.35, p.z); g.rotation.y = -f.th; world.add(g); }
-    const fr = .08;
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 2 * fr, h + 2 * fr, .07), giltMat); frame.position.z = .035; g.add(frame);
-    const lin = new THREE.Mesh(new THREE.PlaneGeometry(w + .03, h + .03), new THREE.MeshBasicMaterial({ color: 0x1a120a })); lin.position.z = .071; g.add(lin);
-    const tex = u => { const t = TL.load(u); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
-    const mk = (map, z, tr) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: .42, roughness: .8, envMapIntensity: .2, transparent: tr }));
-    // 2026-10-07 本人「生き物が飛び出しても絵からはいなくならない。絵には元の生き物が残ったまま、そこから写しが飛び出る」
-    const full = mk(tex(a.full), 0, false); full.position.z = .076; g.add(full); const empty = full;
-    // 絵の上の真鍮の灯りと、下の小さな札（企画展のしるし）
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(Math.min(.9, w * .5), .05, .07), brassMat); bar.position.set(0, h / 2 + fr + .16, .2); g.add(bar);
-    const label = o.labelCard(a, r, Math.max(.7, Math.min(1.25, w))); label.position.set(0, -h / 2 - fr - .17, .12); g.add(label);
+    // 2026-12-25 写実に：くるみの画架・金箔の額・真鍮の灯り（hall.js）。絵は、もとの図版の色のまま
+    if (f.easel) { g.position.set(f.x, 2.02, f.z); g.rotation.y = f.th; world.add(g); }
+    else { const p = WF(f, -.62, v); g.position.set(p.x, 2.35, p.z); g.rotation.y = -f.th; world.add(g); }
+    const { waku: frame, e: full, fuda } = o.hall.tenji(g, w, h, o.hall.zuhan(a.full), { easel: !!f.easel, fuda: Math.max(.7, Math.min(1.25, w)) }), empty = full; frame.raycast = THREE.Mesh.prototype.raycast;
+    const label = o.labelCard(a, r, Math.max(.7, Math.min(1.25, w))); label.material.color.setScalar(.88); label.position.copy(fuda); g.add(label);
     const it = { a, r, f, v, g, w, h, full, empty, frame, parts: [], state: "rest", t: 0, next: 4 + Math.random() * 14, mode: "show", wait: 0 };
     full.userData = frame.userData = { anim: it }; clickables.push(full, frame);
     addParts(it, a, w, h);
@@ -110,7 +98,7 @@ export function createExhibit(o) {
   //   parent＝その絵の掛かる場所の group（bay.g）、(x, y)＝絵のまん中、w×h＝絵の大きさ、r＝部屋、v＝壁の側（±）、u＝部屋の奥行き
   const roomItems = [];
   function attach(a, r, parent, x, y, z, w, h, v, u) {
-    const g = new THREE.Group(); g.position.set(x, y, z - .07); parent.add(g);
+    const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
     const it = { a, r, f: r, v, u, g, w, h, inRoom: true, parts: [], state: "rest", t: 0, next: 1.5 + Math.random() * 2, mode: "show", wait: 0 };
     addParts(it, a, w, h); roomItems.push(it); return it;
   }
@@ -135,7 +123,7 @@ export function createExhibit(o) {
       // 絵の中での向き：頭の向き（画像の座標、上向きが +y）
       const fimg = new THREE.Vector2(P.head[0] - P.tail[0], -(P.head[1] - P.tail[1])).normalize();
       const S = Math.max(1, Math.min(7, (LIFE[a.style] || .3) / Math.max(bw, bh)));
-      it.parts.push({ P, m, mat, local: new THREE.Vector3(cx, cy2, .08), fimg, bw, bh, st, S, ph: Math.random() * 6 });
+      it.parts.push({ P, m, mat, local: new THREE.Vector3(cx, cy2, .018), fimg, bw, bh, st, S, ph: Math.random() * 6 });
     }
   }
 

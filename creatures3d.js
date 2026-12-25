@@ -49,23 +49,33 @@ function buildWings(body, W) {
     { const gs = geo.groups.slice(); geo.clearGroups(); let gi = 0; for (let m = 0; m < 4; m++) { let start = null, count = 0; for (let q = 0; q < groups[m].length; q++, gi++) { if (start == null) start = gs[gi].start; count += gs[gi].count; } if (count) geo.addGroup(start, count, m); } }
     const mesh = new T.Mesh(geo, wingMats); mesh.wd = { side, F: ordered.map(([f, i]) => ({ f, b: base[i] })) }; mesh.frustumCulled = false; return mesh;
   }
-  const wings = [wingMesh(-1), wingMesh(1)]; body.add(...wings);
-  const SH = W.SH, LH = .15 * k, LF = .15 * k;
+  // 2026-12-25 翼の前縁：腕（上腕・前腕・手）の厚み。羽だけだと、正面から見たとき薄い板が何枚も重なって見えた
+  const UN = 14, UR = 8, udeM = mk(M, W.ude ?? 0x6a5038, { rough: .9 }), udeG = () => { const g = new T.BufferGeometry(), n = (UN + 1) * (UR + 1), I = []; g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(n * 3), 3)); for (let i = 0; i < UN; i++) for (let j = 0; j < UR; j++) { const a = i * (UR + 1) + j, b = a + UR + 1; I.push(a, b, a + 1, b, b + 1, a + 1); } g.setIndex(I); return g; };
+  const wings = [wingMesh(-1), wingMesh(1)]; body.add(...wings); for (const w of wings) { const u = new T.Mesh(udeG(), udeM); udeM.side = T.DoubleSide; u.frustumCulled = false; u.raycast = () => {}; w.add(u); w.wd.ude = u; }
+  const SH = W.SH, LH = .15 * k, LF = .15 * k, LT = .13 * k * pK;
   function poseWing(mesh, elev, fold, sweepK = 0) {
     const s = mesh.wd.side, P = mesh.geometry.attributes.position, N = mesh.geometry.attributes.normal;
     const a1 = lerp(-.05 + sweepK, 1.25, fold), a2 = lerp(.05, -2.7, fold), a3 = lerp(-.02, 2.9, fold);
     const E = [LH * Math.cos(a1), -LH * Math.sin(a1)], W2 = [E[0] + LF * Math.cos(a1 + a2), E[1] - LF * Math.sin(a1 + a2)];
-    const ce = Math.cos(elev), se = Math.sin(elev), nx = -se, ny = ce; let q2 = 0;
+    const ce = Math.cos(elev), se = Math.sin(elev), nx = -se, ny = ce, sx0 = SH[0] - (W.yori ?? .05) * k * fold * fold, sy0 = SH[1] + (W.age ?? .02) * k * fold * fold; let q2 = 0;   // たたむと、翼は体に寄る
     for (const { f, b } of mesh.wd.F) {   // wd：館が mesh.userData を書きかえるので、羽の並びは別の名前に置く
       const segA = f.seg === 0 ? a1 : f.seg === 1 ? a1 + a2 : a1 + a2 + a3, root = f.seg === 0 ? [0, 0] : f.seg === 1 ? E : W2;
       const rx = root[0] + f.x * Math.cos(segA), rz = root[1] - f.x * Math.sin(segA), ang = segA + lerp(f.a0, f.aF, fold), ca = Math.cos(ang), sa = Math.sin(ang);
       for (let q = 0; q < b.length; q += 3, q2++) {
         const fx = b[q], fy = b[q + 1] + f.layer + fold * (f.layer * 1.5), fz = b[q + 2];
         const lx = rx + fx * ca + fz * sa, lz = rz - fx * sa + fz * ca, wx = lx * ce - fy * se, wy = lx * se + fy * ce;
-        P.setXYZ(q2, s * (SH[0] + wx), SH[1] + wy, SH[2] + lz); N.setXYZ(q2, nx, s * ny, 0);
+        P.setXYZ(q2, s * (sx0 + wx), sy0 + wy, SH[2] + lz); N.setXYZ(q2, nx, s * ny, 0);
       }
     }
     P.needsUpdate = true; N.needsUpdate = true;
+    const ug = mesh.wd.ude.geometry, UP = ug.attributes.position, UN_ = ug.attributes.normal, H2 = [W2[0] + LT * Math.cos(a1 + a2 + a3), W2[1] - LT * Math.sin(a1 + a2 + a3)], Q = [[-.02 * k, .004 * k], E, W2, H2]; let v = 0;
+    for (let i = 0; i <= UN; i++) {
+      const u = i / UN * 3, m = Math.min(2, Math.floor(u)), e = u - m, p0 = Q[Math.max(0, m - 1)], p1 = Q[m], p2 = Q[m + 1], p3 = Q[Math.min(3, m + 2)], c = q => .5 * (2 * p1[q] + (p2[q] - p0[q]) * e + (2 * p0[q] - 5 * p1[q] + 4 * p2[q] - p3[q]) * e * e + (3 * p1[q] - p0[q] - 3 * p2[q] + p3[q]) * e * e * e), d = q => .5 * ((p2[q] - p0[q]) + 2 * (2 * p0[q] - 5 * p1[q] + 4 * p2[q] - p3[q]) * e + 3 * (3 * p1[q] - p0[q] - 3 * p2[q] + p3[q]) * e * e);
+      let dx = d(0), dz = d(1); const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl; const w = i / UN, rr = k * lerp(.021, .003, w ** .75) * (1 - .45 * fold), cx = c(0), cz = c(1);
+      for (let j = 0; j <= UR; j++) { const a = j / UR * TAU, h = Math.cos(a), q = Math.sin(a), lx = cx - dz * h * rr, lz = cz + dx * h * rr, fy = .006 * k + q * rr * .55, nl = q / .55, nn = Math.hypot(h, nl);
+        UP.setXYZ(v, s * (sx0 + lx * ce - fy * se), sy0 + lx * se + fy * ce, SH[2] + lz); const n0 = -dz * h / nn, n1 = nl / nn; UN_.setXYZ(v++, s * (n0 * ce - n1 * se), n0 * se + n1 * ce, dx * h / nn); }
+    }
+    UP.needsUpdate = true; UN_.needsUpdate = true;
   }
   return { wings, poseWing };
 }
@@ -90,42 +100,44 @@ function buildTail(body, o) {
 const SMALL = {
   sparrow: {   // スズメ：頭は栗色、白い頬に黒い斑、のどは黒い（小さなよだれかけ）、背は褐色に黒い縦斑、翼に細い白帯 2 本、腹は灰白色。くちばしは太い円錐で黒い
     rx: 1.06, ry: 1.04, headK: 1.08,
-    col: (t, sx, cy, x, y, z) => {
-      const ax = Math.abs(sx);
-      if (z > .175) {
-        if (cy < -.62 && z > .23 && ax < .55) return 0x191613;                         // のどの黒（小さなよだれかけ）
-        if (z > .235 && z < .29 && cy > -.36 && cy < -.08 && ax > .7) return 0x161412;   // 頬の黒い斑（白い頬の中に離れて）
-        if (z > .2 && cy > -.6 && cy < .2) return z > .31 && cy > -.1 ? 0x2a1d16 : 0xefebe2;   // 白い頬（目先は黒っぽい）
-        return 0x7b4024;                                                           // 頭頂からうなじは栗色
+    col: (t, sx, cy, x, y, z) => {   // 2026-12-25：のどの黒は小さなよだれかけ一つ、白い頬の中に離れた黒い斑、首は白っぽい輪（前は黒い帯が二本と栗色の輪が、のどに出ていた）
+      const ax = Math.abs(sx), n = .05 * Math.sin(sx * 43 + z * 170) + .03 * Math.sin(sx * 91 - z * 240);
+      if (z > .148) {
+        let c = mixh(0x6d3e2a, 0xefebe2, sstep(.27, .13, cy + n));                                                      // 頭頂からうなじは栗色、頬は白
+        c = mixh(c, 0x1b1512, sstep(.283, .297, z) * sstep(-.14, -.04, cy) * sstep(.36, .26, cy));                       // 目先の黒
+        c = mixh(c, 0x171412, sstep(1.5, .55, ((z - .238) / .021) ** 2 + ((cy + .2) / .27) ** 2) * sstep(.5, .7, ax));     // 頬の黒い斑
+        c = mixh(c, 0x191613, sstep(-.5, -.66, cy + n) * sstep(.214, .23, z + n * .12) * sstep(.68, .5, ax));             // のどの黒（小さなよだれかけ）
+        return mixh(c, 0xd9d2c4, sstep(.176, .156, z) * sstep(.3, .1, cy));                                             // 首の横から胸へ
       }
-      if (z > .15 && cy > -.35 && cy < .45) return 0xe4ded2;                         // 首の白っぽい輪（後ろで途切れる）
-      if (cy < -.62 && z > .14) return 0x1d1915;                                     // のどの黒が胸へ少し
       if (cy < -.15) return z < -.1 ? 0xe2dccf : 0xd6cfc0;
-      if (cy < .35) return 0xc3b49a;
+      if (cy < .35) return mixh(0xd0c7b4, 0xb09c7e, sstep(-.15, .35, cy));
       return Math.abs(Math.sin(sx * 23 + z * 9)) > .8 ? 0x2e2218 : (z > 0 ? 0x8b6345 : 0x8a7a62);   // 背の黒い縦斑・腰は灰褐色
     },
-    bill: { len: .062, r0: .03, ry0: .028, col: 0x1d1a18, y: .07 },
-    eye: { pos: [.049, .098, .292], r: .0135 },
+    bill: { len: .05, r0: .0225, ry0: .0215, col: 0x1d1a18, y: .074 },
+    eye: { y: .096, z: .288, r: .0122 },
     legs: { col: 0xb48f78, len: 1 },
     tail: { n: 12, len: .3, wid: .05, col: (au, z) => mixh(0x6e5038, 0x9a7a58, au * .4).getHex(), tex: () => featherTex('mu_spTail', '#c9b8a4', '#e8dccc', null) },
-    wing: { k: 1.0, SH: [.072, .07, .12], prim: 1, sec: 1, texs: () => [featherTex('mu_spWf', '#4a3424', '#b08a62', null), featherTex('mu_spWt', '#3e2a1c', '#c89a6a', null), featherTex('mu_spWc', '#3a281a', '#a88058', '#f2ece0', .1), featherTex('mu_spWl', '#7a5236', '#a07050', '#efe8da', .1)] },
+    wing: { ude: 0x6b462c, k: 1.0, SH: [.072, .07, .12], prim: 1, sec: 1, texs: () => [featherTex('mu_spWf', '#4a3424', '#b08a62', null), featherTex('mu_spWt', '#3e2a1c', '#c89a6a', null), featherTex('mu_spWc', '#3a281a', '#a88058', '#f2ece0', .1), featherTex('mu_spWl', '#7a5236', '#a07050', '#efe8da', .1)] },
     fly: { hz: 9, beats: 4, pause: 2 },   // 数回はばたいて翼をたたむ波形の飛び方（はばたきは見やすく遅く）
   },
   swallow: {   // ツバメ：額とのどは赤茶、背・頭は光沢のある青黒（構造色）、胸に青黒い帯、腹は白〜淡い黄白。翼は長くとがる。尾は深い燕尾で、外側の尾羽が長い。尾羽の内側に白い斑。足は短い
     rx: .86, ry: .9, headK: .96, flat: true,
-    col: (t, sx, cy, x, y, z) => {
-      if (z > .175) { if (z > .31 && cy > -.25) return 0x8a2f1e; if (cy < -.2) return 0x8e3220; return 0x18203a; }
-      if (z > .1 && cy < -.1) return 0x1b2440;                                       // 胸の帯
-      if (cy < -.15) return 0xefe7d8;
-      if (cy < .25) return mixh(0xe6dccb, 0x1d2540, (cy + .15) / .4);
-      return 0x17203a;
+    col: (t, sx, cy, x, y, z) => {   // 2026-12-25：額の赤茶はくちばしの上だけ、目先は黒く、のどの赤茶は胸の帯まで（前は顔の前面がすべて赤く、筒の先のように見えた）
+      const ax = Math.abs(sx), n = .05 * Math.sin(sx * 41 + z * 190) + .035 * Math.sin(sx * 87 - z * 260), ao = mixh(0x17203a, 0x0e1119, sstep(.262, .3, z) * sstep(.62, .3, cy));
+      if (z > .172) {
+        const hitai = sstep(.316, .329, z + n * .05) * sstep(.3, .5, cy + n), nodo = sstep(-.22, -.36, cy + n + .5 * Math.max(0, .24 - z));
+        const c = mixh(ao, 0x77402a, nodo); return hitai > 0 ? mixh(c, 0x733a26, hitai) : c;
+      }
+      const obi = sstep(.098 - .02 * ax, .112 - .02 * ax, z + n * .1) * sstep(.12, -.04, cy);                   // 胸の帯
+      const hara = mixh(0xece3d3, 0xd9cdb9, sstep(-.5, .1, cy)), c = mixh(hara, 0x19223d, sstep(-.06, .2, cy + n));
+      return obi > 0 ? mixh(c, 0x161d34, obi) : c;
     },
-    coat: { clearcoat: .9, clearcoatRoughness: .25, sheen: .6, sheenRoughness: .4, sheenColor: 0x3a5aa8, iridescence: .35, iridescenceIOR: 1.6, iridescenceThicknessRange: [300, 500] },
-    bill: { len: .035, r0: .03, ry0: .012, col: 0x141416, y: .066 },
-    eye: { pos: [.058, .094, .29], r: .016 },
+    coat: { clearcoat: .45, clearcoatRoughness: .4, sheen: .5, sheenRoughness: .45, sheenColor: 0x3a5aa8, iridescence: .3, iridescenceIOR: 1.6, iridescenceThicknessRange: [300, 500] },
+    bill: { len: .034, r0: .024, ry0: .0095, col: 0x141416, y: .0755 },
+    eye: { y: .092, z: .287, r: .0125 },
     legs: { col: 0x2e2a28, len: .55 },
     tail: { n: 12, len: .28, wid: .045, fork: 1.5, spread: .7, spot: true, col: (au, z) => 0x1a2034, tex: () => featherTex('mu_swTail', '#7f88a0', '#a6aec2', null), phys: { clearcoat: .6, clearcoatRoughness: .3 } },
-    wing: { k: 1.0, SH: [.064, .068, .13], prim: 1.75, sec: .8, pw: .85, spread: .55, texs: () => [featherTex('mu_swWf', '#1e2438', '#3a4462', null), featherTex('mu_swWt', '#1a2034', '#344060', null), featherTex('mu_swWc', '#1c2440', '#36446a', null), featherTex('mu_swWl', '#1a2240', '#2e3c66', null)], phys: { clearcoat: .7, clearcoatRoughness: .3, sheen: .5, sheenColor: 0x3050a0 } },
+    wing: { ude: 0x1a2342, k: 1.0, SH: [.064, .068, .13], prim: 1.75, sec: .8, pw: .85, spread: .55, texs: () => [featherTex('mu_swWf', '#1e2438', '#3a4462', null), featherTex('mu_swWt', '#1a2034', '#344060', null), featherTex('mu_swWc', '#1c2440', '#36446a', null), featherTex('mu_swWl', '#1a2240', '#2e3c66', null)], phys: { clearcoat: .7, clearcoatRoughness: .3, sheen: .5, sheenColor: 0x3050a0 } },
     fly: { hz: 7, beats: 3, pause: 3, glide: true },   // はばたきと滑空をまぜる（Park ら 2001）
   },
   warbler: {   // ウグイス：背は褐色がかったオリーブ、淡い眉斑、目を通る暗い線、下面は灰白色でわきは淡い褐色。尾はやや長く、先が丸い。くちばしは細い
@@ -133,45 +145,48 @@ const SMALL = {
     col: (t, sx, cy, x, y, z) => {
       const ax = Math.abs(sx);
       if (z > .175) {
-        if (z > .22 && z < .34 && cy > .16 && cy < .4 && ax > .35) return 0xe0dbc4;   // 眉斑
-        if (z > .23 && z < .34 && cy > -.02 && cy < .16 && ax > .45) return 0x4e4630; // 過眼線
-        if (cy < -.3) return 0xe6e3d6;
-        if (cy < .16 && ax > .4) return 0xa9a082;
-        return 0x766c44;
+        const n = .04 * Math.sin(sx * 43 + z * 170) + .025 * Math.sin(sx * 91 - z * 240), yoko = sstep(.3, .5, ax);   // 2026-12-25：眉斑は目の上、暗い線は目を通る（前は眉斑が目にかかっていた）
+        let c = mixh(0x766c44, 0xa9a082, sstep(.2, .06, cy + n)); c = mixh(c, 0xe6e3d6, sstep(-.12, -.36, cy + n));
+        c = mixh(c, 0x4e4630, yoko * sstep(.06, .13, cy) * sstep(.36, .29, cy) * sstep(.215, .24, z));                    // 過眼線
+        return mixh(c, 0xddd7be, yoko * sstep(.33, .4, cy) * sstep(.66, .57, cy) * sstep(.205, .24, z));                  // 眉斑
       }
       if (cy < -.15) return z < -.1 ? 0xe2dccb : 0xdcd8ca;
       if (cy < .3) return 0xb9ad8a;
       return z > 0 ? 0x7a7046 : 0x82754a;
     },
-    bill: { len: .06, r0: .014, ry0: .014, col: 0x4a4232, y: .072 },
-    eye: { pos: [.056, .1, .29], r: .014 },
+    bill: { len: .048, r0: .0125, ry0: .0115, col: 0x4a4232, y: .0745 },
+    eye: { y: .095, z: .288, r: .0118 },
     legs: { col: 0xc29a86, len: 1.05 },
     tail: { n: 12, len: .34, wid: .045, round: .3, spread: .45, col: (au, z) => 0x6e6440, tex: () => featherTex('mu_wbTail', '#b8b090', '#d4cdb0', null) },
-    wing: { k: .92, SH: [.066, .07, .12], prim: .95, sec: 1, texs: () => [featherTex('mu_wbWf', '#5e5536', '#8e8458', null), featherTex('mu_wbWt', '#5a5234', '#8a8056', null), featherTex('mu_wbWc', '#6a6040', '#8e855c', null), featherTex('mu_wbWl', '#746a46', '#8e8660', null)] },
+    wing: { ude: 0x6b6340, k: .92, SH: [.066, .07, .12], prim: .95, sec: 1, texs: () => [featherTex('mu_wbWf', '#5e5536', '#8e8458', null), featherTex('mu_wbWt', '#5a5234', '#8a8056', null), featherTex('mu_wbWc', '#6a6040', '#8e855c', null), featherTex('mu_wbWl', '#746a46', '#8e8660', null)] },
     fly: { hz: 13, beats: 9, pause: 1 },   // 藪の中を短く低く飛ぶ（はばたきが続く）
   },
 };
 function makeSmallBird(kind) {
   const sp = SMALL[kind], g = new T.Group(), body = new T.Group(); g.add(body);
   const rxK = sp.rx, ryK = sp.ry;
-  const bodyG = sweep([[0, -.015, -.2], [0, 0, -.09], [0, .02, .05], [0, .05, .16], [0, .08, .245], [0, .085, .3], [0, .078, .338]],
-    tab([[0, .022 * rxK], [.1, .07 * rxK], [.32, .098 * rxK], [.52, .09 * rxK], [.66, .066 * sp.headK], [.8, .068 * sp.headK], [.93, .05 * sp.headK], [1, .018]]),
-    tab([[0, .02 * ryK], [.1, .072 * ryK], [.32, .108 * ryK], [.52, .095 * ryK], [.66, .07 * sp.headK], [.8, .071 * sp.headK * (sp.flat ? .9 : 1)], [.93, .05 * sp.headK], [1, .018]]), sp.col,
-    { n: 44, r: 24, k: (t, sx, cy) => 1 + .07 * Math.max(0, -cy) * sstep(.15, .35, t) * (1 - sstep(.45, .6, t)) });
+  const NB = 64, RB = 32, HX = .064 * sp.headK, HY = .064 * sp.headK * (sp.flat ? .92 : 1), T0 = .8, sakiR = t => Math.sqrt(Math.max(0, 1 - ((t - T0) / (1 - T0)) ** 2));   // 2026-12-25 頭：前を丸く閉じて、くちばしの付け根へ細くする（前は筒の先が開いたままだった）
+  const doX = tab([[0, .022 * rxK], [.1, .07 * rxK], [.32, .098 * rxK], [.52, .09 * rxK], [.66, .066 * sp.headK], [T0, HX]]), doY = tab([[0, .02 * ryK], [.1, .072 * ryK], [.32, .108 * ryK], [.52, .095 * ryK], [.66, .07 * sp.headK], [T0, HY]]);
+  const bodyG = sweep([[0, -.015, -.2], [0, 0, -.09], [0, .02, .05], [0, .05, .16], [0, .079, .24], [0, .083, .29], [0, .076, .342]],
+    t => t <= T0 ? doX(t) : HX * sakiR(t), t => t <= T0 ? doY(t) : HY * sakiR(t), sp.col,
+    { n: NB, r: RB, k: (t, sx, cy) => 1 + .07 * Math.max(0, -cy) * sstep(.15, .35, t) * (1 - sstep(.45, .6, t)) });
   const bm = new T.Mesh(bodyG, mk(M, 0xffffff, { vc: true, map: plumeTex([7, 5]), rough: .74, nmap: plumeN(), ns: .45, phys: sp.coat || { sheen: .45, sheenRoughness: .5, sheenColor: 0xa09888 } })); body.add(bm);
   // 胸・腹の羽毛がふくらむ（短い毛の層）
   addFur(bm, M, { len: (u, v) => { const cy = Math.cos(v * TAU), env = sstep(.12, .28, u) * (1 - sstep(.56, .66, u)); return cy < -.15 ? .018 * env : cy < .3 ? .009 * env * sstep(.3, -.15, cy) : 0; }, dens: 150, thick: .58, root: .82, droop: .12, comb: [0, -.2, -1.4], sheen: 0xf8f8f0 });
   const headG = new T.Group(), HP = V3(0, .07, .2); headG.position.copy(HP); body.add(headG);
   const B = sp.bill, bz = .335;
-  const bill = new T.Mesh(sweep([[0, B.y + .004, bz - .01], [0, B.y, bz + B.len * .55], [0, B.y - .006, bz + B.len]], tab([[0, B.r0], [1, .002]]), tab([[0, B.ry0], [1, .002]]), () => B.col, { n: 8, r: 10 }), mk(M, 0xffffff, { vc: true, rough: .32, phys: { clearcoat: .5, clearcoatRoughness: .25 } }));
+  const bill = new T.Mesh(sweep([[0, B.y + .004, bz - .024], [0, B.y, bz + B.len * .55], [0, B.y - .006, bz + B.len]], tab([[0, B.r0], [1, .002]]), tab([[0, B.ry0], [1, .002]]), () => B.col, { n: 8, r: 10 }), mk(M, 0xffffff, { vc: true, rough: .32, phys: { clearcoat: .5, clearcoatRoughness: .25 } }));
   bill.position.sub(HP); headG.add(bill);
-  const eyeM = wetEye(M, 0x050506); for (const s of [-1, 1]) { const e = ell(eyeM, s * sp.eye.pos[0], sp.eye.pos[1], sp.eye.pos[2], sp.eye.r, sp.eye.r * 1.12, sp.eye.r, 14); e.position.sub(HP); headG.add(e); }
+  // 目：頭の表面の幅を求め、三分の二を埋める（前は左右に突き出していた）。まわりに、まぶたの細いふち
+  const eyeM = wetEye(M, 0x050506), futiM = mk(M, sp.eye.futi ?? 0x14130f, { rough: .7 }), E = sp.eye; { const P = bodyG.attributes.position; let i0 = 0, d0 = 9; for (let i = 0; i <= NB; i++) { const d = Math.abs(P.getZ(i * (RB + 1) + RB / 4) - E.z); if (d < d0) { d0 = d; i0 = i; } }
+    let wx = 0, dy = 9; for (let j = 0; j <= RB / 2; j++) { const q = i0 * (RB + 1) + j, d = Math.abs(P.getY(q) - E.y); if (d < dy) { dy = d; wx = Math.abs(P.getX(q)); } }
+    for (const s of [-1, 1]) for (const [m, k, a, b] of [[futiM, .0062, .62, 1.3], [eyeM, .0038, .66, 1]]) { const e = ell(m, s * (wx - k), E.y, E.z, E.r * a, E.r * b, E.r * b, 16); e.rotation.y = -s * .3; e.position.sub(HP); headG.add(e); } }
   const P0 = Float32Array.from(bodyG.attributes.position.array), hW = new Float32Array(P0.length / 3); for (let i = 0; i < hW.length; i++) hW[i] = sstep(.15, .225, P0[i * 3 + 2]);
   let hy0 = 0, hp0 = 0; const _q = new T.Quaternion(), _e = new T.Euler(), _v = V3();
   function poseHead(yaw, pitch) {
     if (Math.abs(yaw - hy0) < 1e-3 && Math.abs(pitch - hp0) < 1e-3) return; hy0 = yaw; hp0 = pitch; headG.rotation.set(pitch, yaw, 0, 'YXZ');
     const P = bodyG.attributes.position; for (let i = 0; i < hW.length; i++) { const w = hW[i]; if (w <= 0) { P.setXYZ(i, P0[i * 3], P0[i * 3 + 1], P0[i * 3 + 2]); continue; } _e.set(pitch * w, yaw * w, 0, 'YXZ'); _q.setFromEuler(_e); _v.set(P0[i * 3] - HP.x, P0[i * 3 + 1] - HP.y, P0[i * 3 + 2] - HP.z).applyQuaternion(_q).add(HP); P.setXYZ(i, _v.x, _v.y, _v.z); }
-    P.needsUpdate = true; bodyG.computeVertexNormals(); seam(bodyG, 44, 24);
+    P.needsUpdate = true; bodyG.computeVertexNormals(); seam(bodyG, NB, RB);
   }
   const tailPiv = buildTail(body, { ...sp.tail, tex: sp.tail.tex(), z: -.15, y: -.005 });
   // 脚と足指（前 3・後 1）。とまるときの足先が footY
@@ -194,13 +209,13 @@ function makeSmallBird(kind) {
     legs.visible = true; legs.rotation.x = 0; body.rotation.set(0, 0, Math.sin(t * 34) * .06 * ruffle); body.position.y = 0;
     const br = 1 + .018 * Math.sin(tt * TAU * 1.1) + .09 * ruffle; body.scale.set(br, br, 1 + .03 * ruffle);
     tailPiv.rotation.x = -.1 + .05 * Math.sin(t * 1.7) - .45 * bout(t, 3.3, .35, 1) + (kind === 'warbler' ? -.15 * Math.max(0, Math.sin(t * 2.3)) : 0);
-    const fl = bout(t, 7.5, .5, 2); if (fl > .01 || ruffle > .01 || lastFold !== 0) { for (const w of wings) poseWing(w, -.32 + .15 * fl * Math.abs(Math.sin(t * 40)), 1 - .15 * fl - .08 * ruffle); lastFold = fl > .01 || ruffle > .01 ? 1 : 0; }
+    const fl = bout(t, 7.5, .5, 2); if (fl > .01 || ruffle > .01 || lastFold !== 0) { for (const w of wings) poseWing(w, -.98 + .3 * fl * Math.abs(Math.sin(t * 40)), 1 - .15 * fl - .08 * ruffle); lastFold = fl > .01 || ruffle > .01 ? 1 : 0; }
   };
   const fly = (t, st) => {
     poseHead(st.look * .4, 0); body.rotation.set(0, 0, 0); body.position.y = 0; body.scale.set(1, 1, 1); legs.visible = false; lastFold = -1;
     const F = sp.fly, cyc = t * F.hz, beat = cyc % (F.beats + F.pause);
     if (beat > F.beats && st.ph !== 0) { const u = sstep(F.beats, F.beats + .3, beat) * (1 - sstep(F.beats + F.pause - .3, F.beats + F.pause, beat));
-      if (F.glide) { for (const w of wings) poseWing(w, .18 + .04 * Math.sin(t * 3), .1 + .25 * u); } else for (const w of wings) poseWing(w, lerp(.3, -.28, u), u);
+      if (F.glide) { for (const w of wings) poseWing(w, .18 + .04 * Math.sin(t * 3), .1 + .25 * u); } else for (const w of wings) poseWing(w, lerp(.3, -.9, u), u);
       tailPiv.rotation.x = .05; return; }
     const p = cyc * TAU, s1 = Math.sin(p), elev = .25 + .85 * s1, fold = .38 * Math.max(0, -Math.cos(p));
     for (const w of wings) poseWing(w, elev, fold, -.1 * Math.max(0, s1));
@@ -240,8 +255,8 @@ function makeBigBird(kind) {
     ? (t, sx, cy) => { if (t < .16) return cy < 0 ? 0xf6f4ee : 0x3e342c; if (cy < -.35) return t < .4 ? 0xf2efe8 : (Math.abs(Math.sin(t * 40 + sx * 3)) > .78 ? 0x1e1a18 : 0xb7aa98); if (cy < .2) return 0x8c7a66; return 0x6e5e4e; }
     : (t, sx, cy) => cy < -.2 ? 0xf6f4ee : WH;
   const torso = goose
-    ? sweep([[0, .02, -.46], [0, .02, -.3], [0, .02, -.05], [0, .03, .15], [0, .06, .24]], tab([[0, .03], [.12, .1], [.4, .16], [.75, .14], [1, .07]]), tab([[0, .03], [.12, .09], [.4, .14], [.75, .13], [1, .08]]), bodyCol, { n: 36, r: 22 })
-    : sweep([[0, .02, -.42], [0, .03, -.28], [0, .05, -.05], [0, .07, .1], [0, .1, .17]], tab([[0, .02], [.14, .07], [.45, .1], [.8, .085], [1, .05]]), tab([[0, .02], [.14, .07], [.45, .11], [.8, .1], [1, .06]]), bodyCol, { n: 36, r: 22 });
+    ? sweep([[0, .02, -.46], [0, .02, -.3], [0, .02, -.05], [0, .03, .15], [0, .06, .24], [0, .072, .285]], tab([[0, .001], [.02, .03], [.115, .1], [.375, .16], [.7, .14], [.9, .082], [.965, .052], [1, .001]]), tab([[0, .001], [.02, .03], [.115, .09], [.375, .14], [.7, .13], [.9, .09], [.965, .058], [1, .001]]), bodyCol, { n: 44, r: 28 })   // 2026-12-25 前を丸く閉じる（首の下が開いて、中が見えていた）
+    : sweep([[0, .02, -.42], [0, .03, -.28], [0, .05, -.05], [0, .07, .1], [0, .1, .17], [0, .117, .205]], tab([[0, .001], [.02, .02], [.13, .07], [.423, .1], [.752, .085], [.9, .06], [.965, .038], [1, .001]]), tab([[0, .001], [.02, .02], [.13, .07], [.423, .11], [.752, .1], [.9, .07], [.965, .044], [1, .001]]), bodyCol, { n: 44, r: 28 });
   const tM = new T.Mesh(torso, mk(M, 0xffffff, { vc: true, map: plumeTex([9, 6]), rough: .8, nmap: plumeN(), ns: .4, phys: { sheen: .5, sheenRoughness: .5, sheenColor: goose ? 0xb0a490 : 0xffffff } })); body.add(tM);
   addFur(tM, M, { len: (u, v) => { const cy = Math.cos(v * TAU); return (cy < -.1 ? .02 : .008) * sstep(.08, .25, u) * (1 - sstep(.85, 1, u)); }, dens: 120, thick: .55, root: .85, droop: .1, comb: [0, -.2, -1.4], sheen: goose ? 0xe8e0d0 : 0xffffff });
   // 首：引いた姿勢（A）と、伸ばした姿勢（B）。頭は首の先
@@ -249,8 +264,8 @@ function makeBigBird(kind) {
   const neckPts = ext => goose
     ? [[0, .07, .2], [0, lerp(.16, .1, ext), lerp(.27, .34, ext)], [0, lerp(.25, .13, ext), lerp(.3, .46, ext)], [0, lerp(.32, .15, ext), lerp(.33, .56, ext)], [0, lerp(.35, .15, ext), lerp(.38, .62, ext)]]
     : [[0, .1, .15], [0, lerp(.2, .16, ext), lerp(.24, .28, ext)], [0, lerp(.3, .26, ext), lerp(.18, .34, ext)], [0, lerp(.42, .36, ext), lerp(.18, .42, ext)], [0, lerp(.5, .42, ext), lerp(.26, .52, ext)], [0, lerp(.52, .43, ext), lerp(.31, .57, ext)]];
-  const nrx = goose ? tab([[0, .07], [.3, .045], [.85, .042], [.93, .055], [1, .05]]) : tab([[0, .05], [.3, .034], [.85, .03], [.92, .042], [1, .04]]);
-  const nry = goose ? tab([[0, .08], [.3, .05], [.85, .046], [.93, .06], [1, .05]]) : tab([[0, .055], [.3, .038], [.85, .033], [.92, .046], [1, .042]]);
+  const nrx = goose ? tab([[0, .07], [.3, .045], [.82, .04], [.92, .045], [.975, .036], [1, .001]]) : tab([[0, .05], [.3, .034], [.82, .028], [.92, .033], [.975, .027], [1, .001]]);   // 2026-12-25 先は頭の中で閉じる（開いた口が、頭のまわりに襟のように出ていた）
+  const nry = goose ? tab([[0, .08], [.3, .05], [.82, .043], [.92, .048], [.975, .038], [1, .001]]) : tab([[0, .055], [.3, .038], [.82, .031], [.92, .036], [.975, .029], [1, .001]]);
   const neckCol = goose ? (t, sx, cy) => t > .3 ? 0x5a4c40 : 0x6a5a4a : (t, sx, cy) => WH;
   // 首は縦に立つので、断面の向きの基準を横（x）にとる（上向きを基準にすると、縦の所で断面がねじれる）
   const nA = sweep(neckPts(0), nry, nrx, neckCol, { n: NN, r: NR, up: [1, 0, 0] }), nB = sweep(neckPts(1), nry, nrx, neckCol, { n: NN, r: NR, up: [1, 0, 0] });
@@ -260,15 +275,17 @@ function makeBigBird(kind) {
   const headG = new T.Group(); body.add(headG);
   // くちばし（頭の座標：+Z が前）
   if (goose) {
-    headG.add(new T.Mesh(sweep([[0, 0, -.01], [0, -.004, .04], [0, -.01, .085]], tab([[0, .03], [.6, .024], [1, .014]]), tab([[0, .028], [.6, .018], [1, .01]]), (t, sx, cy) => t > .88 ? 0xe8e2d6 : 0xe7959a, { n: 10, r: 12 }), mk(M, 0xffffff, { vc: true, rough: .45, phys: { clearcoat: .4, clearcoatRoughness: .3 } })));   // 桃色、先の爪は白っぽい
-    headG.add(ell(mk(M, 0xf6f4ee, { rough: .85 }), 0, .012, .018, .03, .028, .016, 12));   // 額の白（くちばしのつけ根を囲む）
-    for (const s of [-1, 1]) irisEye(headG, s, [s * .04, .02, -.04], .009, 0x2a1a10, { pupil: .7 });
+    headG.add(new T.Mesh(sweep([[0, .002, 0], [0, -.005, .06], [0, -.016, .118]], tab([[0, .034], [.55, .024], [.85, .0165], [.95, .012], [1, .001]]), tab([[0, .034], [.55, .018], [.85, .0095], [.95, .007], [1, .001]]), (t, sx, cy) => t > .86 ? 0xe8e2d6 : 0xdf9298, { n: 20, r: 16 }), mk(M, 0xffffff, { vc: true, rough: .45, phys: { clearcoat: .4, clearcoatRoughness: .3 } })));   // 桃色、先の爪は白っぽい
+    for (const s of [-1, 1]) irisEye(headG, s, [s * .0415, .018, -.016], .0115, 0x2a1a10, { pupil: .7 });
   } else {
-    headG.add(new T.Mesh(sweep([[0, 0, -.01], [0, -.004, .07], [0, -.012, .15]], tab([[0, .016], [.5, .011], [1, .001]]), tab([[0, .02], [.5, .013], [1, .001]]), () => 0xe3b52c, { n: 12, r: 10 }), mk(M, 0xffffff, { vc: true, rough: .35, phys: { clearcoat: .6, clearcoatRoughness: .2 } })));
-    for (const s of [-1, 1]) { const lore = ell(mk(M, 0xb6c072, { rough: .6 }), s * .02, .01, .0, .007, .009, .024, 8); headG.add(lore); irisEye(headG, s, [s * .034, .014, -.02], .0085, 0xe8c832, { pupil: .45 }); }   // 目先の黄緑・黄色い虹彩
+    headG.add(new T.Mesh(sweep([[0, 0, -.01], [0, -.004, .07], [0, -.012, .15]], tab([[0, .016], [.5, .011], [1, .0008]]), tab([[0, .02], [.5, .013], [1, .0008]]), () => 0xe3b52c, { n: 14, r: 12 }), mk(M, 0xffffff, { vc: true, rough: .35, phys: { clearcoat: .6, clearcoatRoughness: .2 } })));
+    for (const s of [-1, 1]) irisEye(headG, s, [s * .0305, .013, -.012], .0092, 0xe0c43a, { pupil: .5 });   // 黄色い虹彩
   }
-  const headBall = ell(mk(M, 0xffffff, { vc: false, map: plumeTex([3, 2]), rough: .8 }), 0, 0, -.03, goose ? .045 : .038, goose ? .046 : .04, goose ? .06 : .056, 16);
-  headBall.material.color.set(goose ? 0x5c4e42 : WH); headG.add(headBall);
+  // 頭：額の白（マガン）・目先の黄緑（ダイサギ）は、別の玉を付けず、頭の色として塗る（2026-12-25）
+  const headBall = ell(mk(M, 0xffffff, { vc: true, map: plumeTex([3, 2]), rough: .8 }), 0, goose ? .002 : 0, goose ? -.02 : -.024, goose ? .048 : .036, goose ? .05 : .038, goose ? .068 : .06, 40);
+  { const P = headBall.geometry.attributes.position, cA = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), n = .05 * Math.sin(x * 23 + y * 17) + .03 * Math.sin(y * 41 - x * 29);
+      const c = goose ? mixh(0x5c4e42, 0xf4f1ea, sstep(.66, .76, z + n - .12 * Math.max(0, -y))) : mixh(WH, 0xb3bd70, sstep(.4, .62, z + n) * sstep(.5, .3, Math.abs(y - .05)) * sstep(.12, .3, Math.abs(x))); cA.set([c.r, c.g, c.b], i * 3); }
+    headBall.geometry.setAttribute('color', new T.BufferAttribute(cA, 3)); headG.add(headBall); }
   let ext0 = -1, look0 = 0;
   function poseNeck(ext, look, pitch = 0) {
     if (Math.abs(ext - ext0) > 1e-3) { ext0 = ext; const P = nA.attributes.position; for (let i = 0; i < PA.length; i++) P.array[i] = PA[i] + (PB[i] - PA[i]) * ext; P.needsUpdate = true; nA.computeVertexNormals(); seam(nA, NN, NR); }
@@ -283,8 +300,8 @@ function makeBigBird(kind) {
   // 翼（たたむと背の上に重なる）
   const wk = goose ? 1.35 : 1.3;
   const { wings, poseWing } = buildWings(body, goose
-    ? { k: wk, SH: [.075, .1, .08], prim: 1.05, sec: 1, pw: 1.5, texs: [featherTex('mu_gWf', '#3a322c', '#6a5e52', null), featherTex('mu_gWt', '#6a5a4a', '#b8a890', null), featherTex('mu_gWc', '#76685a', '#9a8c7c', '#d8d0c2', .18), featherTex('mu_gWl', '#8a7c6c', '#a09282', '#d6cec0', .2)] }
-    : { k: wk, SH: [.055, .1, .07], prim: .95, sec: 1.05, pw: 1.6, texs: [whiteFeather('mu_hWf'), whiteFeather('mu_hWt'), whiteFeather('mu_hWc'), whiteFeather('mu_hWl')] });
+    ? { ude: 0x85786a, k: wk, SH: [.075, .1, .08], prim: 1.05, sec: 1, pw: 1.5, texs: [featherTex('mu_gWf', '#3a322c', '#6a5e52', null), featherTex('mu_gWt', '#6a5a4a', '#b8a890', null), featherTex('mu_gWc', '#76685a', '#9a8c7c', '#d8d0c2', .18), featherTex('mu_gWl', '#8a7c6c', '#a09282', '#d6cec0', .2)] }
+    : { ude: 0xf1efe8, k: wk, SH: [.055, .1, .07], prim: .95, sec: 1.05, pw: 1.6, texs: [whiteFeather('mu_hWf'), whiteFeather('mu_hWt'), whiteFeather('mu_hWc'), whiteFeather('mu_hWl')] });
   // 脚：股（羽の中）→ かかと（関節）→ 足。マガン＝橙色で水かき、ダイサギ＝黒く長い
   const legM = mk(M, goose ? 0xe8893a : 0x1c1b19, { rough: .55, phys: { clearcoat: .25, clearcoatRoughness: .5 } }), legs = [];
   const LT = goose ? .14 : .32, LS = goose ? .1 : .3, hipY = goose ? -.06 : -.04;
@@ -351,31 +368,31 @@ function makeHare() {
   const FD = { dens: 200, thick: .5, root: .62, droop: .5, comb: [0, -.2, -1.6], sheen: 0xffe8cc };
   // 胴（座った姿勢：腰が高く丸い、胸は低い）
   const trunk = new T.Group(); trunk.position.set(0, .2, -.05); body.add(trunk);
-  const tG = sweep([[0, .14, -.36], [0, .2, -.24], [0, .2, -.06], [0, .18, .1], [0, .2, .2]], tab([[0, .03], [.12, .13], [.4, .14], [.75, .1], [1, .07]]), tab([[0, .03], [.12, .18], [.4, .18], [.75, .14], [1, .1]]),
-    (t, sx, cy, x, y, z) => cy < -.5 ? WH : cy < -.2 ? mixh(WH, BL, (cy + .5) / .3) : agouti(x, z), { n: 30, r: 20 }); tG.translate(0, -.2, .05);
+  const tG = sweep([[0, .165, -.375], [0, .185, -.26], [0, .2, -.06], [0, .2, .09], [0, .225, .19], [0, .236, .235]], tab([[0, .001], [.02, .036], [.06, .066], [.12, .096], [.2, .122], [.3, .138], [.42, .138], [.695, .106], [.86, .084], [.94, .06], [.98, .035], [1, .001]]), tab([[0, .001], [.02, .05], [.06, .09], [.12, .13], [.2, .16], [.3, .178], [.42, .176], [.695, .134], [.86, .106], [.94, .076], [.98, .044], [1, .001]]),
+    (t, sx, cy, x, y, z) => mixh(agouti(x, z), mixh(BL, WH, sstep(-.28, -.6, cy)), sstep(-.06, -.34, cy)), { n: 36, r: 24 }); tG.translate(0, -.2, .05);
   const tMesh = new T.Mesh(tG, fur); trunk.add(tMesh);
   addFur(tMesh, M, { ...FD, len: (u, v) => { const cy = Math.cos(v * TAU); return u < .03 ? 0 : cy < -.4 ? .016 : .022; } });
   // 首と頭（首の付け根を軸に向きを変える）
   const neck = new T.Group(); neck.position.set(0, .4, .2); neck.scale.setScalar(1.25); body.add(neck);   // 頭は大きめ・胸の上に高く
-  const hG = sweep([[0, .0, -.06], [0, .04, .03], [0, .03, .1], [0, .0, .17], [0, -.02, .2]], tab([[0, .05], [.3, .075], [.6, .065], [.9, .04], [1, .012]]), tab([[0, .06], [.3, .08], [.6, .068], [.9, .042], [1, .012]]),
-    (t, sx, cy, x, y, z) => t > .82 && cy < .2 ? WH : (cy < -.45 ? WH : t > .55 && cy < .1 ? BL : (t < .3 && cy > .3 ? RU : agouti(x, z))), { n: 20, r: 18 });
+  const hG = sweep([[0, .0, -.075], [0, .036, .015], [0, .032, .085], [0, .008, .145], [0, -.006, .172]], tab([[0, .001], [.04, .036], [.12, .058], [.32, .074], [.6, .062], [.84, .046], [.95, .032], [1, .001]]), tab([[0, .001], [.04, .045], [.12, .068], [.32, .083], [.6, .07], [.84, .051], [.95, .036], [1, .001]]),
+    (t, sx, cy, x, y, z) => mixh(mixh(mixh(agouti(x, z), RU, .7 * sstep(.4, .16, t) * sstep(-.1, .5, cy)), BL, sstep(.48, .66, t) * sstep(.25, -.15, cy)), WH, Math.max(sstep(-.25, -.55, cy), sstep(.76, .9, t) * sstep(.3, 0, cy))), { n: 34, r: 24 });
   const headM = new T.Mesh(hG, fur); neck.add(headM);
-  { const nk = new T.Mesh(sweep([[0, .22, .08], [0, .3, .14], [0, .38, .18]], tab([[0, .1], [1, .075]]), tab([[0, .11], [1, .08]]), (t, sx, cy, x, y, z) => cy < -.3 ? WH : agouti(x, z), { n: 10, r: 16 }), fur); body.add(nk); addFur(nk, M, { ...FD, len: .02 }); }   // 胸から首へ（頭とつなぐ）
+  { const nk = new T.Mesh(sweep([[0, .17, .02], [0, .25, .105], [0, .335, .16], [0, .42, .19], [0, .478, .2]], tab([[0, .001], [.1, .07], [.36, .096], [.64, .086], [.85, .058], [.96, .036], [1, .001]]), tab([[0, .001], [.1, .08], [.36, .108], [.64, .094], [.85, .064], [.96, .04], [1, .001]]), (t, sx, cy, x, y, z) => mixh(agouti(x, z), mixh(BL, WH, sstep(.55, .9, t)), sstep(-.1, -.55, cy)), { n: 18, r: 22 }), fur); body.add(nk); addFur(nk, M, { ...FD, len: .02 }); }   // 胸から首へ（頭とつなぐ）
   addFur(headM, M, { ...FD, len: (u) => u > .88 ? .004 : u > .6 ? .009 : .016, comb: [0, -.2, -1.2] });
   // 鼻（ひくつく）とひげ
-  const nose = new T.Group(); nose.position.set(0, -.012, .2); neck.add(nose);
+  const nose = new T.Group(); nose.position.set(0, .002, .172); neck.add(nose);
   nose.add(ell(mk(M, 0x6a4a3e, { rough: .45, phys: { clearcoat: .6, clearcoatRoughness: .3 } }), 0, 0, 0, .014, .01, .008, 10));
   const whM = mk(M, 0xf0ece4, { rough: .4 }); const whiskers = new T.Group(); nose.add(whiskers);
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const a = -.3 + i * .2; whiskers.add(tube(whM, [[s * .012, -.006, -.004], [s * .06, -.006 + a * .05, -.01], [s * .1, -.01 + a * .08, -.03]], .0013, .0005, null, 6, 3)); }
   // 目：大きく顔の横。濡れた角膜、濃い褐色
   const eyeM = wetEye(M, 0x241408);
-  for (const s of [-1, 1]) { const e = ell(eyeM, s * .058, .045, .06, .019, .022, .022, 14); neck.add(e); neck.add(ell(mk(M, 0xcdb48e, { rough: .9 }), s * .054, .045, .06, .022, .025, .025, 12)); }   // 目のまわりの淡い輪
+  for (const s of [-1, 1]) { const e = ell(eyeM, s * .0625, .045, .06, .0148, .0195, .0195, 24); neck.add(e); neck.add(ell(mk(M, 0xcdb48e, { rough: .9 }), s * .0605, .045, .06, .0125, .0245, .0245, 24)); }   // 目のまわりの淡い輪
   // 耳：長く、先が黒い。内側は毛が少なく淡い。付け根を軸に一つずつ向きを変える
   const ears = [];
   for (const s of [-1, 1]) {
     const ep = new T.Group(); ep.position.set(s * .03, .085, -.02); neck.add(ep);
-    const earG = sweep([[0, 0, 0], [0, .1, -.01], [0, .2, -.02], [0, .28, -.03]], tab([[0, .022], [.4, .036], [.8, .03], [1, .004]]), tab([[0, .012], [.4, .016], [.8, .013], [1, .003]]),
-      (t, sx, cy) => t > .84 ? 0x1a1612 : (cy > .3 ? 0xd8bca8 : agouti(sx, t)), { n: 14, r: 12, up: [0, 0, 1] });
+    const earG = sweep([[0, -.012, 0], [0, .08, -.008], [0, .16, -.016], [0, .222, -.024]], tab([[0, .02], [.15, .026], [.45, .036], [.75, .031], [.92, .016], [1, .002]]), tab([[0, .013], [.4, .016], [.8, .012], [1, .002]]),
+      (t, sx, cy) => t > .86 ? 0x1a1612 : (cy > .3 ? 0xd8bca8 : agouti(sx, t)), { n: 16, r: 12, up: [0, 0, 1] });
     const ear = new T.Mesh(earG, fur); ep.add(ear);
     addFur(ear, M, { ...FD, n: MOBILE ? 4 : 8, len: (u, v) => Math.cos(v * TAU) > .3 ? .002 : .007 * (1 - sstep(.85, 1, u)), droop: .1, comb: [0, .3, 0] });
     ears.push({ s, ep });
@@ -383,20 +400,20 @@ function makeHare() {
   // 脚：後脚は太い腿（胴の中）と、長い足（座ると地面に平らにつく）。前脚は細い
   const legs = [];
   for (const s of [-1, 1]) {
-    const hip = new T.Group(); hip.position.set(s * .1, .14, -.2); body.add(hip);
-    const thigh = ell(fur, 0, 0, 0, .06, .1, .12, 14); thigh.geometry = thigh.geometry.clone(); { const n = thigh.geometry.attributes.position.count, cA = new Float32Array(n * 3), c = new T.Color(BR); for (let i = 0; i < n; i++) cA.set([c.r, c.g, c.b], i * 3); thigh.geometry.setAttribute('color', new T.BufferAttribute(cA, 3)); } hip.add(thigh);
+    const hip = new T.Group(); hip.position.set(s * .092, .14, -.2); body.add(hip);
+    const thigh = ell(fur, 0, -.018, .01, .058, .12, .13, 22); thigh.geometry = thigh.geometry.clone(); { const n = thigh.geometry.attributes.position.count, cA = new Float32Array(n * 3), c = new T.Color(BR); for (let i = 0; i < n; i++) cA.set([c.r, c.g, c.b], i * 3); thigh.geometry.setAttribute('color', new T.BufferAttribute(cA, 3)); } hip.add(thigh);
     addFur(thigh, M, { ...FD, len: .018 });
     const shank = new T.Group(); shank.position.set(0, -.1, -.04); hip.add(shank);
-    const footM = new T.Mesh(sweep([[0, -.055, -.06], [0, -.06, .05], [0, -.062, .13]], tab([[0, .032], [1, .024]]), tab([[0, .026], [1, .018]]), (t, sx, cy) => cy < -.3 ? mixh(BL, WH, .4) : BR, { n: 8, r: 10 }), fur); shank.add(footM);
+    const footM = new T.Mesh(sweep([[0, -.055, -.06], [0, -.06, .05], [0, -.062, .13]], tab([[0, .001], [.08, .026], [.2, .032], [.85, .026], [.95, .018], [1, .001]]), tab([[0, .001], [.08, .022], [.2, .028], [.85, .019], [.95, .013], [1, .001]]), (t, sx, cy) => cy < -.3 ? mixh(BL, WH, .4) : BR, { n: 18, r: 14 }), fur); shank.add(footM);
     addFur(footM, M, { ...FD, n: MOBILE ? 4 : 8, len: .012 });
-    const fore = new T.Group(); fore.position.set(s * .05, .2, .12); body.add(fore);
-    const fl = new T.Mesh(sweep([[0, 0, 0], [0, -.1, .01], [0, -.19, .03]], tab([[0, .026], [1, .018]]), tab([[0, .028], [1, .019]]), (t, sx, cy) => cy < -.2 ? mixh(BL, WH, .35) : BL, { n: 8, r: 10 }), fur); fore.add(fl);
+    const fore = new T.Group(); fore.position.set(s * .05, .2, .15); body.add(fore);
+    const fl = new T.Mesh(sweep([[0, 0, -.01], [0, -.12, .0], [0, -.215, .004], [0, -.244, .03]], tab([[0, .028], [.45, .021], [.78, .017], [.92, .021], [1, .001]]), tab([[0, .032], [.45, .023], [.78, .018], [.92, .019], [1, .001]]), (t, sx, cy) => mixh(BL, mixh(BL, WH, .45), sstep(.1, -.5, cy)), { n: 16, r: 14, up: [0, 0, 1] }), fur); fore.add(fl);
     addFur(fl, M, { ...FD, n: MOBILE ? 4 : 8, len: .013, comb: [0, -1, 0] });
     legs.push({ s, hip, shank, fore });
   }
   // 尾：短く、上は褐色・下は白
-  const tail = new T.Group(); tail.position.set(0, .21, -.4); body.add(tail);
-  const tailM = new T.Mesh(sweep([[0, 0, 0], [0, .02, -.03], [0, .02, -.05]], tab([[0, .03], [.6, .035], [1, .01]]), tab([[0, .03], [.6, .033], [1, .01]]), (t, sx, cy) => cy > .3 ? BRD : WH, { n: 6, r: 10 }), fur); tail.add(tailM);
+  const tail = new T.Group(); tail.position.set(0, .2, -.352); body.add(tail);
+  const tailM = new T.Mesh(sweep([[0, -.004, .02], [0, .012, -.02], [0, .03, -.05]], tab([[0, .001], [.15, .024], [.55, .032], [.85, .02], [1, .001]]), tab([[0, .001], [.15, .024], [.55, .03], [.85, .019], [1, .001]]), (t, sx, cy) => cy > .2 ? BRD : WH, { n: 16, r: 14 }), fur); tail.add(tailM);
   addFur(tailM, M, { ...FD, len: .02, droop: .2 });
   let lastT = null, hopK = 0;
   // 動き（典拠＝資料/生き物の形と動き_典拠.md）
@@ -409,10 +426,10 @@ function makeHare() {
     const h = hopK, sit = 1 - h;
     const alert = st.ph === 5 ? bout(t, 10, 2.6, .8) : 0;   // 伸び上がって見回す
     trunk.rotation.x = -.35 * alert + .18 * h; trunk.scale.set(1, 1, 1 + .18 * h);
-    body.position.y = .03 * alert;
+    body.position.y = .052 + .03 * alert;   // 足の裏が、ちょうど床に着く高さ
     for (const L of legs) { L.hip.rotation.x = -1.1 * h + .15 * alert; L.shank.rotation.x = .9 * h; L.fore.rotation.x = .9 * h - .3 * alert; L.fore.position.y = .2 + .06 * alert; }
     neck.rotation.set(-.15 * alert + .1 * h + .04 * Math.sin(t * .7), look * .7 + .25 * Math.sin(t * .23) * sit, 0, 'YXZ'); neck.position.y = .4 + .07 * alert;
-    const twitch = bout(t, 3.2, 1.6, .4); nose.position.y = -.012 + Math.sin(t * 30) * .0018 * twitch; whiskers.rotation.x = Math.sin(t * 30) * .05 * twitch;
+    const twitch = bout(t, 3.2, 1.6, .4); nose.position.y = .002 + Math.sin(t * 30) * .0018 * twitch; whiskers.rotation.x = Math.sin(t * 30) * .05 * twitch;
     ears.forEach((e, i) => { const swiv = bout(t, 4.5 + i * 1.3, 1.2, i * 2.1); e.ep.rotation.set(-.35 - .25 * h + .12 * swiv, (i ? 1 : -1) * (.12 + .5 * swiv), -e.s * (.22 + .05 * swiv), 'YXZ'); });
     const br = 1 + .02 * Math.sin(t * TAU * .8) * sit; tMesh.scale.set(br, br, 1);
     tail.rotation.x = -.3 * h + .1 * Math.sin(t * 1.3);
@@ -426,12 +443,12 @@ function makeHare() {
 //   ひれ＝背びれ 1（長い・前に硬い棘）・胸びれ 2・腹びれ 2・しりびれ 1・尾びれ 1（二叉）。体は粘液で濡れた艶。
 function makeCarp() {
   const g = new T.Group(), body = new T.Group(); g.add(body);
-  const N = 48, R = 26;
-  const col = (t, sx, cy) => { if (t > .815 && t < .835 && cy < .7) return 0x3a3020;   // 鰓ぶたのふち（頭には鱗がない＝鱗の絵は鰓ぶたの手前まで）
+  const N = 64, R = 30;
+  const col = (t, sx, cy) => { if (t > .815 && t < .835 && cy < .7) return 0x54482c;   // 鰓ぶたのふち（頭には鱗がない＝鱗の絵は鰓ぶたの手前まで）
     if (cy > .55) return mixh(0x2e2c1c, 0x3a3622, t); if (cy > .1) return mixh(0x5a5030, 0x7a6a3c, (.55 - cy) / .45); if (cy > -.35) return mixh(0x8a7642, 0xb39a5a, (.1 - cy) / .45); return 0xd8cfae; };
-  const bodyG = sweep([[0, .0, -.5], [0, .005, -.34], [0, .02, -.1], [0, .02, .14], [0, .0, .36], [0, -.02, .5]],
-    tab([[0, .02], [.1, .028], [.25, .055], [.5, .09], [.72, .092], [.88, .075], [1, .02]]), tab([[0, .045], [.1, .05], [.25, .1], [.5, .17], [.72, .16], [.88, .115], [1, .03]]), col,
-    { n: N, r: R, k: (t, sx, cy) => 1 - .06 * sstep(.82, .84, t) * (1 - sstep(.84, .86, t)) });   // 鰓ぶたのふち
+  const bodyG = sweep([[0, .0, -.5], [0, .005, -.34], [0, .02, -.1], [0, .02, .14], [0, .0, .36], [0, -.02, .504]],
+    tab([[0, .001], [.015, .02], [.1, .028], [.25, .055], [.5, .09], [.72, .092], [.88, .072], [.965, .031], [.992, .021], [1, .001]]), tab([[0, .001], [.015, .045], [.1, .05], [.25, .1], [.5, .17], [.72, .16], [.88, .11], [.965, .046], [.992, .029], [1, .001]]), col,
+    { n: N, r: R, k: (t, sx, cy) => 1 - .022 * sstep(.82, .84, t) * (1 - sstep(.84, .87, t)) });   // 鰓ぶたのふち
   // 鱗：大きな円鱗が瓦のように重なる（根もとが暗く、ふちが明るい）。側線の鱗に小さな孔の点
   const scaleMap = ctex('mu_carpScale', 256, 128, (c, w, h) => { c.fillStyle = '#d8d8d8'; c.fillRect(0, 0, w, h); const sx = w / 36, sy = h / 24;
     for (let j = 0; j < 25; j++) for (let i = 0; i < 30; i++) { const x = i * sx + (j % 2) * sx / 2, y = j * sy; const gr = c.createRadialGradient(x - sx * .3, y, 1, x, y, sx * .9); gr.addColorStop(0, 'rgba(255,255,255,.65)'); gr.addColorStop(.75, 'rgba(240,240,240,.2)'); gr.addColorStop(1, 'rgba(40,40,40,.55)'); c.fillStyle = gr; c.beginPath(); c.ellipse(x, y, sx * .75, sy * .62, 0, -Math.PI / 2, Math.PI / 2); c.fill(); }
@@ -503,8 +520,8 @@ function makeDragonfly() {
     (t, sx, cy) => { const s = t * 10, f = s - Math.floor(s); if (f < .08) return RDK; if (cy < -.5) return 0x8a2a1a; return Math.abs(sx) > .82 && cy < .2 ? 0x2a120c : RED; }, { n: 50, r: 12 });
   const abM = new T.Mesh(abG, mk(M, 0xffffff, { vc: true, rough: .35, phys: { clearcoat: .6, clearcoatRoughness: .25 } })); const abP = new T.Group(); abP.position.set(0, 0, .02); abG.translate(0, 0, -.02); abP.add(abM); body.add(abP);
   for (const s of [-1, 1]) abP.add(tube(mk(M, 0x3a1810, { rough: .5 }), [[s * .004, -.01, -.6], [s * .008, -.005, -.64]], .003, .0015, null, 3, 4));   // 尾部付属器
-  const thM = new T.Mesh(sweep([[0, .0, .03], [0, .02, .1], [0, .02, .17]], tab([[0, .03], [.4, .052], [1, .04]]), tab([[0, .035], [.4, .058], [1, .045]]),
-    (t, sx, cy) => (Math.abs(Math.abs(sx) - .55) < .06 && cy > -.3) ? 0x3a2414 : (cy < -.4 ? 0x7a5a36 : TH), { n: 14, r: 16 }), mk(M, 0xffffff, { vc: true, rough: .6 }));
+  const thM = new T.Mesh(sweep([[0, .0, .03], [0, .02, .1], [0, .02, .17], [0, .021, .192]], tab([[0, .001], [.04, .03], [.35, .052], [.877, .04], [.96, .024], [1, .001]]), tab([[0, .001], [.04, .035], [.35, .058], [.877, .045], [.96, .027], [1, .001]]),
+    (t, sx, cy) => (Math.abs(Math.abs(sx) - .55) < .06 && cy > -.3) ? 0x3a2414 : (cy < -.4 ? 0x7a5a36 : TH), { n: 26, r: 24 }), mk(M, 0xffffff, { vc: true, rough: .6 }));
   body.add(thM); addFur(thM, M, { n: MOBILE ? 4 : 8, len: .006, dens: 220, thick: .3, root: .7, droop: .2, sheen: 0xf0e0c0 });
   // 頭：大きな複眼（上は赤褐色・下は淡い）、顔は淡い黄褐色
   const head = new T.Group(); head.position.set(0, .025, .19); body.add(head);
@@ -514,7 +531,7 @@ function makeDragonfly() {
   // 脚 6：胸の下から前へ。とげ（細い毛）が並ぶ
   const legM = mk(M, 0x1e1410, { rough: .5 }), legs = new T.Group(); body.add(legs);
   for (const s of [-1, 1]) for (const [z, reach] of [[.15, .08], [.11, .06], [.07, .04]]) {
-    const a = [s * .012, -.03, z], k1 = [s * .045, -.05, z + reach * .4], e = [s * .05, -.09, z + reach];
+    const a = [s * .012, -.014, z], k1 = [s * .045, -.05, z + reach * .4], e = [s * .05, -.09, z + reach];
     legs.add(tube(legM, [a, k1], .0045, .0035, null, 4, 4)); legs.add(tube(legM, [k1, e], .0035, .0022, null, 4, 4));
     for (let i = 1; i < 4; i++) { const p = [lerp(k1[0], e[0], i / 4), lerp(k1[1], e[1], i / 4), lerp(k1[2], e[2], i / 4)]; legs.add(tube(legM, [p, [p[0] - s * .006, p[1] + .004, p[2] + .006]], .001, .0005, null, 2, 3)); }
   }

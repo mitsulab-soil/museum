@@ -17,11 +17,11 @@ mitsulab の連作《森羅百景》の作品を、3D の館で見る・読む�
 - 部屋の音：Wikimedia Commons で公開されている野外録音（Beeld en Geluid／Gilles San Martin／W.carter／Silas S. Brown ほか。権利は CC BY-SA 3.0・CC BY 4.0・パブリックドメイン）。一本ずつの録音者・録音地・権利は館の ⚙ に。
 - 背景の音楽：Kevin MacLeod「Erik Satie: Gymnopedie No 1／No 2／No 3」「Meditation Impromptu 02」（CC BY 3.0 <https://creativecommons.org/licenses/by/3.0/>。Wikimedia Commons／Free Music Archive。改変＝モノラル化・音量・ループ）。
 - 碧の声：VOICEVOX:冥鳴ひまり
-- 床と壁の質感：Poly Haven「Herringbone Parquet」「Marble 01」「Castle Brick 02 White」「Dirty Carpet」（CC0）。ほかの材質はページの中で描いています。
+- 館のつくり：建物の形と、壁や床に当たる光、木目・大理石の模様・絨毯の文様は、mitsulab が計算で作っています。写真を使っているのは、石の肌＝Poly Haven「Marble 01」、漆喰＝「White Plaster 02」、絨毯の毛足＝「Rough Linen」、部屋の窓の外の景色＝「Autumn Forest 01」「Misty Pines」「Ninomaru Teien」「Snowy Forest Path 01」「Mossy Forest」「Nagoya Wall Path」「Lakeside Night」「Sunset Meadow Path」（どれも CC0）。
 - 絵から出る生きものの鳴き声：Wikimedia Commons の録音（ウグイス＝nnn・CC BY 2.1 JP／ツバメ＝Justin Wasack・CC BY 3.0／ダイサギ＝Stanislas Wroza・CC BY 4.0／マガン＝Joost van Bruggen〈xeno-canto XC432936・オランダで録音〉・CC BY-SA 4.0 <https://creativecommons.org/licenses/by-sa/4.0/>）、Freesound の録音（スズメ＝Yle Arkisto・CC BY 4.0）。改変＝切り出し・音量。
 - 生きものの動きの音（羽ばたき・水音・足音）：Freesound の CC0 の録音（XfiXy8／Clusman／Kinoton／TRP／RatBird／kylecutsfilms／nmscher／Nightflame）。改変＝切り出し・モノラル・音量・一部は高さを変えた。
 - 生きものの札のひとこと：日本語版ウィキペディアの各項目（スズメ・ツバメ・ウグイス・マガン・白鷺・チョウ・トンボ・コイ・ノウサギ属）で確かめた、図鑑の基本の範囲の一文。
-- 碧の 3D の姿：© mitsulab（このページの中で表示するためだけに置いています。持ち出し・再配布はできません）。
+- 碧の 3D の姿：© mitsulab（このページの中で表示するためだけに置いています。持ち出し・再配布はできません）。動きの一部は CMU Graphics Lab Motion Capture Database（<http://mocap.cs.cmu.edu/>。NSF EIA-0196217 の支援でつくられた）をもとにしています。
 - 表示の道具：three.js・three-vrm（MIT）。
 - 韓国語の字の書体：Noto Serif KR（SIL Open Font License 1.1）を使う字だけに絞った写し。
 - 書架の間の『観天望気』は、mitsulab が典拠を当たって書いたことばの本です（●根拠あり／◐部分的／○伝承のしるしつき）。
@@ -35,7 +35,3 @@ mitsulab の連作《森羅百景》の作品を、3D の館で見る・読む�
 他者の素材（CC0・CC BY・CC BY-SA・VOICEVOX・OFL の書体など）は、上の「出典とライセンス」のとおり、それぞれの条件に従います。
 
 © mitsulab（さいたま市）　official@mitsulab.jp
-
-### 館外樹皮の描画素材（2026-10-18）
-
-Poly Haven [Japanese Zelkova Bark](https://polyhaven.com/a/japanese_zelkova_bark) / Charlotte Baglioni / CC0 1.0。既存の氷川素材を色512px・OpenGL法線256pxへ縮小（JPEG・PNG）、館外の創作の樹木の表面へ使用。館外樹木全体が特定の実測ケヤキの復元という意味ではありません。

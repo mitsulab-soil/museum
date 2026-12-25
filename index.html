@@ -11,9 +11,9 @@
 <link rel="apple-touch-icon" href="favicon/apple-touch-icon.png">
 <link rel="manifest" href="favicon/manifest.webmanifest">
 <link rel="stylesheet" href="kit/ui.css">
-<meta name="theme-color" content="#03060f">
-<meta name="description" content="Qualia Museum。森羅百景の八つの連作を、碧と歩いて巡る博物館。書架の間では、一冊ずつ手にとって読める。">
-<meta property="og:title" content="Qualia Museum">
+<meta name="theme-color" content="#bfae8d">
+<meta name="description" content="森羅博物館。森羅百景の八つの連作を、碧と歩いて巡る博物館。書架の間では、一冊ずつ手にとって読める。">
+<meta property="og:title" content="森羅博物館">
 <meta property="og:description" content="森羅百景の八つの連作を、碧と歩いて巡る博物館。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mitsulab-soil.github.io/museum/">
@@ -285,11 +285,12 @@ body.oto #hint,body.oto #zones{display:none!important}
 .pin .sub{font-size:15px;color:#6b5a3e;margin-top:0}
 .stack{position:absolute;inset:0 0 42px 0;overflow:auto;-webkit-overflow-scrolling:touch}
 .stack>.pin,.stack>.cover,.stack>.endp{position:relative;inset:auto;min-height:0}
-.stack>.cover{min-height:56vh}
+.stack>.cover{min-height:28vh;padding:36px 24px 34px}.stack>.cover.lux::before{inset:14px}.stack>.cover h1{margin:2px 0;line-height:1.35}.stack>.cover p{margin:2px 0}.stack>.cover .orn{margin:10px 0}
 .stack>.pin.fig{padding-bottom:6px}
 .stack>.pin.fig figure img{max-height:44vh}
 .stack>.endp{display:none}
-.pg .stack .folio{position:static;margin:6px 0 14px}   /* スマホの一枚の頁：ノンブルを本文の下に流す（本文に重なっていた・2026-10-08 検証） */
+.stack{-webkit-mask-image:linear-gradient(#000 calc(100% - 30px),transparent);mask-image:linear-gradient(#000 calc(100% - 30px),transparent)}.stack>.pin{padding-top:14px}.stack>.pin p{line-height:1.85}   /* 続きのある頁は、下をぼかして知らせる */
+.pg .stack .folio{position:static;margin:6px 0 30px}   /* スマホの一枚の頁：ノンブルを本文の下に流す（本文に重なっていた・2026-10-08 検証） */
 .spread{position:relative;display:flex;height:100%;max-height:860px;width:100%;filter:drop-shadow(0 18px 30px rgba(0,0,0,.55))}
 .pg{position:relative;flex:1;min-width:0;background:linear-gradient(90deg,#efe5cf,#f8f1e1 12%,#f8f1e1 88%,#eadfc6);color:#2b2116;overflow:hidden}
 .pg.l{border-radius:10px 2px 2px 10px;background:linear-gradient(270deg,#e2d5b8 0,#f6eedc 7%,#f8f1e1 90%,#eee3cb)}
@@ -385,17 +386,20 @@ body.oto #hint,body.oto #zones{display:none!important}
 "@pixiv/three-vrm":"./vendor/three-vrm/three-vrm.module.min.js"}}
 </script>
 <!-- 20261017 Explicit dependency preloads: existing same-version modules and first-view assets only. -->
+<style>html{background:#bfae8d}#hajime{position:fixed;inset:0;z-index:19;background:#bfae8d url(bld/hajime.webp) center/cover no-repeat;transition:opacity .45s ease;pointer-events:none}#hajime.gone{opacity:0}@media (max-aspect-ratio:4/5){#hajime{background-image:url(bld/hajime_s.webp)}}
+.mlq:not(.soft){background:transparent!important}.mlq:not(.soft) .g{width:min(30vmin,150px)!important;filter:drop-shadow(0 0 14px rgba(48,30,10,.6)) drop-shadow(0 1px 3px rgba(48,30,10,.5))}</style>
+<link rel="preload" as="image" href="bld/hajime.webp" media="(min-aspect-ratio:4/5)"><link rel="preload" as="image" href="bld/hajime_s.webp" media="(max-aspect-ratio:4/5)">
+<script>/* 館の形と光を、組み立ての道具と並べて先に読む（どの大きさを読むかは museum.js の SPH と同じ決まり） */(function(){var e=(matchMedia("(pointer:coarse)").matches||innerWidth<700)?"_s":"",v="?v=20261225a";["kata.bin.gz","dairi"+e+".webp","isi_c.webp","ki"+e+".webp","koma"+e+".webp","yuka_kage.webp","akari.json","utsu_hiro"+e+".webp","utsu_heya"+e+".webp"].concat(["aki","kabe","genkan","iri","ma","oku"].map(function(k){return"hika_"+k+e+".webp"})).forEach(function(n){var u="bld/"+n+v,p=fetch(u).then(function(r){if(!r.ok)throw new Error(u+" "+r.status);return r.blob()});p.catch(function(){});(window.__saki=window.__saki||{})[u]=p})})()   /* 先読みの link は、まれに中身が途中で切れる。ここで読み始めて、building.js の toru が受けとる */</script>
 <link rel="modulepreload" href="vendor/three/build/three.module.js">
-<link rel="modulepreload" href="vendor/three/examples/jsm/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="vendor/three/examples/jsm/utils/BufferGeometryUtils.js">
-<link rel="modulepreload" href="tex.js">
-<link rel="modulepreload" href="tex-baked.js?v=20261017-1">
 <link rel="modulepreload" href="common.js">
-<link rel="modulepreload" href="library.js?v=20261211-a">
-<link rel="modulepreload" href="anim3d.js?v=20261130a">
-<link rel="modulepreload" href="holo.js?v=20261130a">
+<link rel="modulepreload" href="library.js?v=20261225a">
+<link rel="modulepreload" href="anim3d.js?v=20261225a">
+<link rel="modulepreload" href="holo.js?v=20261225a">
+<link rel="modulepreload" href="hall.js?v=20261225a">
+<link rel="modulepreload" href="building.js?v=20261225a">
 <link rel="modulepreload" href="kit/aoi_motion.js?v=62">
-<link rel="modulepreload" href="creatures3d.js">
+<link rel="modulepreload" href="creatures3d.js?v=20261225a">
 <link rel="modulepreload" href="kit/aoi_mocap.js">
 <link rel="modulepreload" href="kit/aoi_robe.js">
 <link rel="modulepreload" href="creatures_kochou.js">
@@ -403,10 +407,11 @@ body.oto #hint,body.oto #zones{display:none!important}
 
 <!-- Start the same 3D module graph and Aoi asset while the data scripts arrive.
      modulepreload does not execute museum.js before window.MUSEUM/VOICE/BOOKS. -->
-<link rel="modulepreload" href="museum.js?v=20261211-a" fetchpriority="high">
-<link rel="modulepreload" href="vendor/three/examples/jsm/loaders/GLTFLoader.js">
-<link rel="modulepreload" href="vendor/three/examples/jsm/libs/meshopt_decoder.module.js">
-<link rel="modulepreload" href="vendor/three-vrm/three-vrm.module.min.js">
+<link rel="modulepreload" href="museum.js?v=20261225a" fetchpriority="high">
+<link rel="modulepreload" href="aoi_hasi.js?v=20261225a" fetchpriority="low">
+<link rel="modulepreload" href="aoi3/aoi.js?v=12250434" fetchpriority="low">
+<link rel="modulepreload" href="aoi3/nuno3.js?v=12250434" fetchpriority="low">
+<link rel="modulepreload" href="aoi3/ugoki.js?v=12250434" fetchpriority="low">
 
 <style>/* 2026-11-21 夜：地図の凡例・問いの字幕のあいだは選ぶ札を控えめに・権利の内訳は＋に */
 .mapkey{margin:2px 0 8px;font-size:14px;line-height:1.7;color:var(--dim,#cfc4ad);text-align:center}
@@ -437,7 +442,7 @@ button#pPhoto,button#bHere,button#start,button#pk,button.qg-btn,
 a.go#go,a.sub[href^="../02/"],a.back[href="https://mitsulab.jp/"],
 button#bMic,button#bBat,button#bGo,button#bBack,button[data-place],button[data-f],
 button#go,button#menu,button#bkX,a[href^="https://mitsulab.jp/x/58/"][target="_top"]){
- -webkit-tap-highlight-color:rgba(165,226,222,.18);
+ -webkit-tap-highlight-color:rgba(201,164,92,.22);
  font-variant-numeric:tabular-nums;
 }
 @media (forced-colors:none){
@@ -446,10 +451,10 @@ button#go,button#menu,button#bkX,a[href^="https://mitsulab.jp/x/58/"][target="_t
  a.go#go,a.sub[href^="../02/"],a.back[href="https://mitsulab.jp/"],
  button#bMic,button#bBat,button#bGo,button#bBack,button[data-place],button[data-f],
  button#go,button#menu,button#bkX,a[href^="https://mitsulab.jp/x/58/"][target="_top"]):focus-visible{
-  outline:2px solid #abece6;outline-offset:3px;box-shadow:0 0 0 5px #08232c;
+  outline:2px solid #7a5a1e;outline-offset:3px;box-shadow:0 0 0 5px #fbf6ea;
  }
  :is(button.mu-icon,button.ml-btn,button.ob,button#guideFold,button#mini,button#holo2d,button#holoClose,button#kurBtn,button#whyBtn,button#bHere,button#start,button#bGo,button#go,a.go#go):not(:disabled):not(:focus-visible):not([aria-pressed=true]){
-  box-shadow:inset 0 1px 0 #dcfff439,inset 0 -1px 0 #00161d38,0 3px 12px #00162021;
+  box-shadow:0 1px 2px rgba(60,40,16,.18),0 4px 14px rgba(60,40,16,.12);
  }
  :is(button.ml-btn.tb,button.qg-btn,button[data-place],button[data-f])[aria-pressed=true]:not(:disabled):not(:focus-visible){
   box-shadow:inset 0 -2px 0 currentColor;
@@ -458,7 +463,7 @@ button#go,button#menu,button#bkX,a[href^="https://mitsulab.jp/x/58/"][target="_t
   :is(button.mu-icon,button.ml-btn,button.ob,button#guideFold,button#mini,button#holo2d,button#holoClose,button#kurBtn,button#whyBtn,button#tool,button#cam,button#info,button#menuBtn,button#cmpBtn,button.ml-btn.tb,button#pPhoto,button#bHere,
   button#start,button#pk,button.qg-btn,a.go#go,a.sub[href^="../02/"],button#bMic,button#bBat,button#bGo,
   button#bBack,button[data-place],button[data-f],button#go,button#menu,button#bkX):not(:disabled):not(:focus-visible):hover{
-   outline:1px solid #a7d8d1a8;outline-offset:2px;
+   outline:1px solid rgba(154,116,52,.7);outline-offset:2px;
   }
   a[href^="https://mitsulab.jp/x/58/"][target="_top"]:hover,a.back[href="https://mitsulab.jp/"]:hover{
    text-decoration-line:underline;text-underline-offset:.28em;
@@ -467,15 +472,11 @@ button#go,button#menu,button#bkX,a[href^="https://mitsulab.jp/x/58/"][target="_t
 }
 
 @media(forced-colors:none){
-:is(button.mu-icon,button.ml-btn,button.ob,button#guideFold,button#mini,button#holo2d,button#holoClose,button#kurBtn,button#whyBtn,button#tool,button#cam,button#info,button#menuBtn,button#cmpBtn,button.ml-btn.tb,button#bPrev,button#bNext,button#pPhoto,button#bHere,button#start,button#pk,button.qg-btn,a.go#go,button#bMic,button#bBat,button#bGo,button#bBack,button[data-place],button[data-f],button#go,button#menu,button#bkX){
- border-radius:3px!important; border-color:#a9e1dc66!important;letter-spacing:.03em;
- background-image:linear-gradient(90deg,#aee6e1 8px,transparent 8px),repeating-linear-gradient(90deg,#bbefea77 0 1px,transparent 1px 6px)!important;
- background-size:100% 1px,24px 3px!important;background-position:left top,right bottom!important;background-repeat:no-repeat!important
-}
 :is(button.ml-btn.tb,button.qg-btn,button[data-place],button[data-f])[aria-pressed=true]{border-color:#ffcd86!important;box-shadow:inset 0 -2px #ffcd86!important}
 }</style></head>
 <body>
-<script src="loader/loader.js" data-title="Qualia Museum" data-en="Qualia Dive" data-icon="favicon/icon.svg" data-replace="boot"></script>
+<script src="loader/loader.js" data-title="森羅博物館" data-icon="favicon/icon.svg" data-replace="boot"></script>
+<div id="hajime" aria-hidden="true"></div>
 <div id="stage" tabindex="0" aria-label="3D の場。床を押すと歩き、作品や本を押すと近づく。キーボードでは W A S D と矢印で動く"></div>
 <div id="veil"></div>
 <div id="crCard" role="note" aria-live="polite" aria-atomic="true"><b id="crName"></b><i id="crSci" lang="la"></i><p id="crLine"></p><p id="crSee"></p></div>
@@ -485,11 +486,11 @@ button#go,button#menu,button#bkX,a[href^="https://mitsulab.jp/x/58/"][target="_t
 <header id="top" hidden>
   <div id="where" aria-live="polite"><b id="whereName">森羅博物館</b><small id="whereSub">入口の広間</small></div>
   <div id="tools">
-    <button class="mu-icon" id="homeBtn" aria-label="広間のまん中へもどる" title="広間のまん中へもどる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/></svg></button>
-    <button class="mu-icon" id="muteBtn" aria-label="音を消す" aria-pressed="false" title="音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
-    <button class="mu-icon" id="listBtn" aria-label="一覧で見る（3D を使わずに）" title="一覧で見る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
-    <button class="mu-icon" id="menuBtn" aria-label="設定と出典" title="設定と出典"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></button>
-    <button id="mini" aria-label="館内の地図をひらく" title="地図"><canvas width="224" height="224"></canvas></button>
+    <button class="mu-icon" id="homeBtn" aria-label="広間のまん中へもどる" title="広間のまん中へもどる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/></svg><span>広間</span></button>
+    <button class="mu-icon" id="muteBtn" aria-label="音を消す" aria-pressed="false" title="音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>音</span></button>
+    <button class="mu-icon" id="listBtn" aria-label="一覧で見る（3D を使わずに）" title="一覧で見る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></svg><span>一覧</span></button>
+    <button class="mu-icon" id="menuBtn" aria-label="設定と出典" title="設定と出典"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg><span>設定</span></button>
+    <button id="mini" aria-label="館内の地図をひらく" title="地図"><canvas width="224" height="224"></canvas><span>地図</span></button>
   </div>
 </header>
 
@@ -509,7 +510,7 @@ button#go,button#menu,button#bkX,a[href^="https://mitsulab.jp/x/58/"][target="_t
 <div id="zoom" hidden role="dialog" aria-label="作品の拡大"><img alt=""><div class="cap"></div><button class="ico x" id="zoomX" aria-label="拡大を閉じる">✕</button></div>
 <div id="joy" hidden aria-hidden="true"><i></i></div>
 <div id="toast" class="mu-toast" role="status"></div>
-<div id="hint" hidden aria-hidden="true"><span>押して歩く</span><span>なぞって見回す</span><span>絵の前で止まると、碧が話す</span></div>
+<div id="hint" hidden aria-hidden="true"><span>押して歩く</span><span>なぞって見回す</span></div>
 
 <nav id="shelfBar" hidden aria-label="書架の本"></nav>
 <section id="zones" hidden aria-label="この部屋の区画"></section>
@@ -593,9 +594,69 @@ button#go,button#menu,button#bkX,a[href^="https://mitsulab.jp/x/58/"][target="_t
 <script>/* 碧の声の表（大きい）は、館が組み上がってから読む（2026-11-03 起動 2 秒） */addEventListener('load',function(){setTimeout(function(){var v=document.createElement('script');v.src='data/voice.js?v=20261211';v.onload=function(){window.__voiceReady&&__voiceReady()};v.onerror=function(){window.VOICE=window.VOICE||{};window.__voiceReady&&__voiceReady()};document.body.appendChild(v)},300)});</script>
 <script src="data/books.js" onerror="window.BOOKS=[]"></script>
 <script src="data/anim.js" onerror="window.ANIM=[]"></script>
-<script>if(location.protocol!=='file:'){var s=document.createElement('script');s.type='module';s.src='museum.js?v=20261211-a';document.body.appendChild(s);}</script>
+<script>if(location.protocol!=='file:'){var s=document.createElement('script');s.type='module';s.src='museum.js?v=20261225a';document.body.appendChild(s);}</script>
 <noscript><p style="padding:20px">この博物館は JavaScript で動きます。</p></noscript>
-<p id="askLine">ここを出たら、空か足もとに、絵と同じ色を一つ探してみてください。<small>押すと碧の案内がはじまります（音が出ます）</small></p>
+<p id="askLine"><b>森羅博物館</b>ここを出たら、空か足もとに、絵と同じ色を一つ探してみてください。<small>碧の案内をはじめる（音が出ます）</small></p>
   <style>#askLine{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 196px);width:min(560px,calc(100vw - 40px));padding:8px 12px;background:rgba(14,11,8,.86);border:1px solid rgba(201,164,92,.45);border-radius:3px;box-sizing:border-box;margin:0;text-align:center;z-index:6;pointer-events:none;font:15px/1.8 var(--mu-serif,serif);letter-spacing:.06em;color:#f6efdf;text-shadow:0 0 2px #03060f,0 0 6px rgba(3,6,15,.95),0 1px 12px rgba(3,6,15,.85)}#askLine small{display:block;font-size:12px;opacity:.85;margin-top:4px}body.woke #askLine{display:none}@media (max-width:440px){body:not(.woke) #hint{display:none!important}}@media (max-width:440px){#askLine{top:calc(max(10px,env(safe-area-inset-top)) + 160px);font-size:14px}}</style>
+<style id="mu1225">/* 2026-12-25 画面の札を、館の中の札とそろえる：象牙の紙・濃い茶の字・真鍮の細い縁（黒い板と水色をやめる）。上の道具は大きく、言葉を添える */
+:root{--mu-ink:#2f2317;--mu-ink-2:#5c4a33;--mu-ink-3:#7a6750;--mu-aoi:#9a7434;--mu-aoi-2:#6b4d1c;--mu-panel:rgba(250,245,233,.985);--mu-line:rgba(158,122,60,.5);--mu-line-on:rgba(122,90,30,.9);--mu-blur:none}
+#top{align-items:flex-start}
+#where{background:var(--mu-panel)!important;border:1px solid var(--mu-line)!important;border-radius:2px;padding:8px 14px;text-shadow:none!important;box-shadow:0 4px 14px rgba(60,40,16,.12);backdrop-filter:none;-webkit-backdrop-filter:none}
+#where b{color:#2f2317!important;font-size:17px}#where small{color:#5c4a33!important;font-size:13.5px;text-shadow:none!important}
+#tools{gap:6px}
+#tools .mu-icon,#mini{width:60px;height:60px;border-radius:2px!important;background:var(--mu-panel)!important;border:1px solid var(--mu-line)!important;color:#2f2317!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0}
+#tools .mu-icon svg{width:26px;height:26px;stroke-width:1.6}#tools .mu-icon span,#mini span{font:600 12px/1 var(--mu-serif);letter-spacing:.1em;margin-right:-.1em;color:#4a3a26}
+#tools .mu-icon[aria-pressed=true]{color:#7a5a1e!important;border-color:#7a5a1e!important}
+#mini{width:104px;height:104px;position:relative;overflow:hidden}#mini canvas{width:86px;height:86px;margin-top:-1px}#mini span{position:absolute;right:7px;bottom:6px}
+#askLine{background:var(--mu-panel)!important;border:1px solid var(--mu-line)!important;border-radius:2px!important;color:#2f2317!important;text-shadow:none!important;box-shadow:0 4px 14px rgba(60,40,16,.12);padding:11px 18px!important;font-size:16px!important}
+#askLine b{display:none}#askLine small{display:block;width:max-content;margin:9px auto 2px;padding:9px 22px;background:#7a5a1e;color:#fffaf0;border-radius:2px;font-size:15px!important;font-weight:600;opacity:1!important;letter-spacing:.06em}
+#askLine{top:auto!important;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 22px)!important;width:max-content!important;max-width:calc(100vw - 40px);text-wrap:balance}
+#hint span{background:var(--mu-panel)!important;border:1px solid var(--mu-line)!important;border-radius:2px!important;color:#2f2317!important}
+#hint span::before{background:#9a7434}
+#acts .btn,#acts .ib{border-radius:2px!important;background:var(--mu-panel)!important;border:1px solid var(--mu-line)!important;color:#2f2317!important;font-size:14.5px}
+#acts .btn.pri{background:#7a5a1e!important;border-color:#7a5a1e!important;color:#fffaf0!important}
+#guide.asking #acts{opacity:1}   /* 問いのあいだも、釦の字が読めるように */
+#guideFold{background:var(--mu-panel)!important;border:1px solid var(--mu-line)!important;border-radius:2px!important;color:#4a3a26!important;font-size:13px!important;text-shadow:none}
+#guideFold::after{content:"";position:absolute;inset:-8px -6px}
+body.reading-aloud #guideFold{display:none}   /* 本を読むあいだは「とめる」があるので、頁の数字に重なる札は出さない */
+#guide.folded{background:var(--mu-panel)}
+body.deta #askLine{display:none}@media (min-width:700px){body.deta:not(.woke) #guide{top:auto!important;bottom:max(10px,env(safe-area-inset-bottom))!important}}
+#roomCard{top:104px;width:max-content;max-width:calc(100vw - 40px);padding:12px 28px 13px;background:var(--mu-panel);border:1px solid var(--mu-line);border-radius:2px;box-shadow:0 4px 14px rgba(60,40,16,.12);text-shadow:none}#roomCard .k:empty{display:none}#roomCard b{font-size:29px;color:#2f2317;letter-spacing:.1em;margin:0 0 3px}#roomCard .k,#roomCard span{font-size:14px;color:#5c4a33;font-family:var(--mincho)}@media (max-width:600px){#roomCard{top:calc(max(10px,env(safe-area-inset-top)) + 96px);padding:9px 22px 10px}#roomCard b{font-size:25px}#roomCard .k,#roomCard span{font-size:13px}}
+#startCue{display:none!important}   /* 同じ問いは、下の札（#askLine）だけに出す */
+/* 字幕も、館の札と同じ紙に（明るい床の上でも読める） */
+#say{background:var(--mu-panel);border:1px solid var(--mu-line);border-radius:2px;color:#2f2317;text-shadow:none;padding:8px 18px 9px;width:max-content;max-width:100%;margin:0 auto;box-shadow:0 4px 14px rgba(60,40,16,.12)}#say:empty{display:none}
+@media (max-width:440px){#say{padding:7px 11px 8px;letter-spacing:.01em}}#crCard,#crCard p{font-family:var(--mu-serif)!important}@media (max-width:699px){#crCard{max-width:min(300px,80vw)!important;padding:5px 11px 7px!important}#crCard b{font-size:15px;letter-spacing:.04em}#crCard i{font-size:12.5px;margin-left:6px}#crCard p{font-size:13px;line-height:1.5}}
+body.oto #say{background:none;border:0;box-shadow:none}body.oto #askLine{top:calc(max(10px,env(safe-area-inset-top)) + 150px)!important;bottom:auto!important}body.oto #askLine small{display:none}body.hi #say{background:#000!important;border:2px solid #fff!important}
+/* 本を読む画面：まわりを暗くしすぎない。題と頁の数字は、暗い地の上で読める色に */
+#reader{background:radial-gradient(1100px 640px at 50% 55%,rgba(58,42,24,.28),rgba(34,24,14,.64))}#reader .rh b,#reader .rf span{color:#f9f2e2;text-shadow:0 1px 6px rgba(20,12,4,.8)}
+@media (max-width:760px){body.reading-aloud #guide .txt{display:flex;align-items:center;gap:8px;width:100%}body.reading-aloud #say{flex:1;width:auto;padding:6px 10px}body.reading-aloud #acts{margin:0;flex:none}}
+#toast.mu-toast{background:var(--mu-panel);color:#2f2317;border-color:var(--mu-line)}
+/* 解説の板・一覧・地図・設定も、同じ紙に（黒い板をやめる） */
+:root{--bg:#e9dcbf;--ink:#2f2317;--dim:#5c4a33;--line:rgba(158,122,60,.45);--card:#fbf6ea;--card2:#f4ebd6;--gold:#7a5a1e;--gold2:#6b4d1c;--aoi:#2f7f78;--aoi2:#dfece4;--pink:#f3e6d0;--shadow:0 6px 22px rgba(60,40,16,.16)}
+.btn.pri,.ico[aria-pressed=true]{color:#fffaf0}
+.sheet{background:rgba(233,220,191,.72);backdrop-filter:none;-webkit-backdrop-filter:none}.sheet>.in{border-radius:4px}
+.btn,.work,.rooms button,.lst li button{border-radius:3px}.ico{border-radius:3px}
+.work .im{background:rgba(120,92,46,.08)}
+@media (min-width:821px){#panel{border-radius:4px}}@media (max-width:820px){#panel{border-radius:4px 4px 0 0}}
+#zoom{background:#e6dbc2}#zoom img{box-shadow:0 6px 26px rgba(60,40,16,.3);top:calc(50% - 26px);max-height:calc(100dvh - 132px)}   /* 絵の下に、題の札の場所をあける */
+#zoom .cap{color:#2f2317;text-shadow:none;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);padding:6px 14px 7px;text-align:center;text-wrap:balance;background:var(--mu-panel);border:1px solid var(--mu-line);border-radius:2px}
+:where(button,a,input,summary,select):focus-visible{outline:3px solid #7a5a1e;outline-offset:2px}input{accent-color:#7a5a1e}
+@media (max-width:600px){#reader .rh{justify-content:space-between}#reader .rh b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+#fade{background:#e9dcbf}
+#zones,#crCard{background:var(--mu-panel)!important;border:1px solid var(--mu-line)!important;border-radius:3px!important;color:#2f2317!important;box-shadow:0 6px 22px rgba(60,40,16,.16);backdrop-filter:none;-webkit-backdrop-filter:none}
+#crCard{text-shadow:none}#crCard.on{opacity:1}#zones .zh small,#zones .zl small,#crCard small{color:#5c4a33}#crCard p{color:#2f2317}#crCard #crSee{color:#6b4d1c}
+#zones .zl button{background:#f4ebd6;border-color:rgba(158,122,60,.45);border-left-color:var(--c);border-radius:3px;color:#2f2317}
+#holoBar .btn{background:var(--mu-panel);border-color:var(--mu-line);color:#2f2317}#holoBar .btn.pri{background:#7a5a1e;border-color:#7a5a1e;color:#fffaf0}
+#boot{background:none}#boot .b-name{color:#2f2317}#startWarn{background:#fbf6ea;color:#2f2317;border:1px solid var(--mu-line);border-radius:3px}
+#shelfBar button,#libHint{background:var(--mu-panel);border-color:var(--mu-line);color:#2f2317;border-radius:3px}#shelfBar button{border-left-color:var(--c)}#shelfBar .betu{margin-left:22px;position:relative}#shelfBar .betu::before{content:"";position:absolute;left:-21px;top:9px;bottom:9px;width:2px;background:#b98f45}
+body.inlib #roomCard{top:calc(max(10px,env(safe-area-inset-top)) + 186px)}@media (max-width:600px){body.inlib #where{display:none}body.inlib #shelfBar{top:calc(max(10px,env(safe-area-inset-top)) + 92px);display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible}body.inlib #shelfBar button{min-height:44px;padding:0 4px;font-size:14px;letter-spacing:.02em}body.inlib #shelfBar .betu{margin-left:14px}body.inlib #shelfBar .betu::before{left:-17px;top:7px;bottom:7px}body.inlib #roomCard{top:calc(max(10px,env(safe-area-inset-top)) + 252px)}}   /* 書架の間：題の札を、本の帯の下に */
+#joy{background:rgba(250,245,233,.55);border-color:var(--mu-line)}
+@media (max-width:600px){#tools{gap:5px;width:100%;justify-content:center}#tools .mu-icon{width:56px;height:58px}#mini{width:72px;height:84px}#mini canvas{width:64px;height:64px;margin-top:-16px}#mini span{right:auto;left:0;width:100%;text-align:center;bottom:5px}
+ #askLine{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 34px)!important;font-size:15px!important;line-height:1.7!important;padding:9px 14px!important;width:calc(100vw - 40px)!important}#askLine b{display:block;font-size:19px;letter-spacing:.14em;margin:1px 0 3px}#askLine small{font-size:14.5px!important;margin:7px auto 3px;padding:8px 20px}
+ #where{padding:4px 12px!important;top:calc(max(10px,env(safe-area-inset-top)) + 94px)!important}body.kanban #where{opacity:0!important}#where b{font-size:14.5px!important}#where small{font-size:12.5px!important}
+ #hint span{font-size:14px!important}#acts .btn{font-size:14px!important}}
+body.hi #where b,body.hi #where small{color:#fff!important}body.hi #where{background:#000!important}
+body.hi #tools .mu-icon,body.hi #mini,body.hi #askLine,body.hi #hint span,body.hi #guideFold,body.hi #zones,body.hi #crCard{background:#000!important;color:#fff!important;border:2px solid #fff!important}body.hi #tools .mu-icon span,body.hi #mini span,body.hi #crCard :is(b,p,i,small,#crSee),body.hi #zones :is(b,small,button){color:#fff!important}body.hi #zones .zl button{background:#000}
+</style>
 </body>
 </html>
