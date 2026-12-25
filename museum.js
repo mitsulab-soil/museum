@@ -73,7 +73,7 @@ const COLS = Array.from({ length: NF }, (_, k) => { const a = faceTh(k) + HA; re
 const WF = (f, u, v) => new THREE.Vector3(f.d.x * (R + u) + f.p.x * v, 0, f.d.y * (R + u) + f.p.y * v);
 const W = (i, u, v) => WF(rooms[i], u, v);
 const E = (u, v = 0) => WF(ENT, u, v);
-const entLocal = (x, z) => ({ u: x * ENT.d.x + z * ENT.d.y - R, v: x * ENT.p.x + z * ENT.p.y });
+const entLocal = (x, z) => { const v = x * ENT.p.x + z * ENT.p.y; return { u: Math.abs(v) < 5.5 ? x * ENT.d.x + z * ENT.d.y - R : -99, v }; };   // 2026-12-25 玄関は、その幅のうちだけ。つち・たいようの部屋の奥（18 景）まで「玄関の外」と判じて、歩いて行けなかった
 const PCOLS = [2.8, 7.6, 12.4].flatMap(v => [v, -v]);
 function local(x, z) {
   let best = null;
@@ -1205,7 +1205,7 @@ const AOI3 = new URLSearchParams(location.search).get("aoi") !== "1"; let A3 = n
 const A = { pos: null, vel: new THREE.Vector3(), yaw: 0, sp: 0, k: 0, ph: 0, tk: 0, ws: 3, wsTo: .5, wsv: 0, tl: 14, tlT: null, tlS: 1, blink: 2, bt: -1, hip0: null, goal: null, look: null, point: 0, talkT: 0, springs: null, mouth: 0 };
 async function loadAoi3() {   // 行き先・話す中身・館の道すじはそのまま。体・顔・服・歩き方は、碧の部品が動かす
   try {
-    const { aoiHasi } = await import("./aoi_hasi.js?v=20261225a"), h = aoiHasi({ renderer, camera, groundY }); A3 = h; A.hold = true;
+    const { aoiHasi } = await import("./aoi_hasi.js?v=20261225b"), h = aoiHasi({ renderer, camera, groundY }); A3 = h; A.hold = true;
     aoi = new THREE.Group(); aoi.visible = false; const hit = new THREE.Mesh(new THREE.CapsuleGeometry(.24, 1.1, 3, 8), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = .82; aoi.add(hit);   // 押したことを受けとるための、見えない形
     await h.ready; AM = h.M; A.head = { getWorldPosition: v => v.copy(h.atama() || A.pos) }; aoiJump(); scene.remove(faceStub); scene.add(aoi); A.hold = false; A.fade = 1; window.__aoi = { aoi, A, h }; return true;
   } catch (e) { console.info("立体の碧を、前の碧に替えます：", e?.message ?? e); A3 = null; AM = null; aoi = null; renderer.resetState(); return false; }

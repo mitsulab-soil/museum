@@ -2,7 +2,7 @@
 // 形・歩き・表情・服の計算は、碧の部品（aoi3/）のまま。館から渡すのは、立つ所・歩いているか・向き・まわりの明るさ・見る人の場所・隠れる奥行きだけ。
 // 描く順：three の描画がすんだ、そのすぐあと（同じ画面に重ねる）。画架・柱・台のうしろに立てば隠れる。
 import * as T from 'three';
-import { make } from './aoi3/aoi.js?v=12250434';
+import { make } from './aoi3/aoi.js?v=12251050';
 const { hypot, max, min, exp } = Math;
 // 道具の見え方の式（碧の部品がどこかで呼ぶ名前）。館では道具を使わないので、色はそのまま
 const IRO = 'uniform int mode;uniform vec3 wv;uniform float xk;vec3 kure(vec3 c){return c;}const vec3 HIC=vec3(1.05,.735,.42);vec3 look(vec3 c,float d,vec2 f){return c;}';
