@@ -17,6 +17,10 @@ const agx = c => {
 export function aoiHasi({ renderer, camera, groundY = () => 0 }) {
   const gl = renderer.getContext(), AO = make(gl, new URL('./aoi3/', import.meta.url).href, IRO), V = (a, b, c) => new T.Vector3(a, b, c); renderer.resetState();
   const iro = [.9, .9, .9]; let hajime = true, saki = null;
+  // three は、絵を送るときの旗（上下を返す・透け具合を掛ける）を、送ったあとも残す。そこへ碧の「髪の形と色の表」が届くと、表が上下逆に入り、髪が黒く崩れた（通信の順番しだい・2026-12-25）。
+  // 碧の部品が読み終わるまで、three が描くたび・絵を送るたびに、旗を元へ戻す
+  const hata = () => { gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); }; hata();
+  for (const k of ['render', 'initTexture']) { const f = renderer[k]; renderer[k] = function (...a) { try { return f.apply(this, a); } finally { if (hajime) hata(); } }; }
   AO.ready.then(() => { hajime = false; renderer.resetState(); });
   const hone = (k, o = [0, 0, 0]) => { const e = AO.H()?.M?.[k]; return e ? V(e[0] * o[0] + e[4] * o[1] + e[8] * o[2] + e[12], e[1] * o[0] + e[5] * o[1] + e[9] * o[2] + e[13], e[2] * o[0] + e[6] * o[1] + e[10] * o[2] + e[14]) : null; };
   return {

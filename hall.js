@@ -1,10 +1,11 @@
 // 広間と部屋の道具立て（写実）：画架・額・絵の灯り・台・札・扉・窓の外・床への映り込み。建物は building.js。
 // 絵（展示の図版）は、色も形も変えずにそのまま描く（kaiga）。まわりの物だけが、計算した光を受ける。
 import * as T from 'three';
-import { building, KYOTU, UTURI, KIN, HIRO, HEYA, R, HALF, BAY, FOY } from './building.js?v=20261225a';
+import { building, KYOTU, UTURI, KIN, KES, HIRO, HEYA, R, HALF, BAY, FOY } from './building.js?v=20261225c';
 const V3 = (x, y, z) => new T.Vector3(x, y, z), { PI, cos, sin, abs, sign, max, min, hypot, atan2 } = Math;
 let SEED = 7; const ran = () => (SEED = (SEED * 16807) % 2147483647) / 2147483647;
 // 材の番号：0 くるみ 1 金箔 2 真鍮 3 青銅 4 黒い石 5 白い石 6 紙・漆喰 7 灯り 8 ラシャ 9 七宝 10 石灰岩
+export const FUDA_H = .19;   // 絵の下の札の高さ（m）
 export const Z = { ki: 0, haku: 1, sin: 2, dou: 3, kuro: 4, siro: 5, kami: 6, hi: 7, rasha: 8, shippo: 9, isi: 10 };
 
 // ---- 形をためる
@@ -75,23 +76,51 @@ void main() {
 const FSK = `uniform sampler2D map; uniform float uTM; varying vec2 vUv; void main() { vec3 c = texture2D(map, vUv).rgb; gl_FragColor = vec4(uTM > .5 ? c : pow(c, vec3(2.2)) * 1.5, 1.); }`;
 const VSK = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
 // 窓の外：ガラスごしの、ピントの外れた景色（空は写真のように少し白く飛ぶ）
-const FSW = `uniform int uM; uniform vec2 uMu; uniform sampler2D tSo; uniform float uSo; varying vec3 vW; varying vec2 vUv; ${KYOTU}
+// 窓の月：見かけの半径 0.26 度（実寸）。uTu＝月の向きと、太陽からの離れ（＋＝満ちてゆく、−＝欠けてゆく、0＝出さない、6 より大＝月食）。月の海は、月面の経緯度の位置に
+const TUKI = `uniform vec4 uTu;
+float umi(vec2 q, float x, float y, float r) { return smoothstep(r * 1.3, r * .5, length(q - vec2(x, y)) + (vn(q * 9. + 3.) - .5) * .10); }
+vec3 tuki(vec3 d, float ks, vec3 c) { vec3 M = uTu.xyz, r = normalize(cross(M, vec3(0., 1., 0.))), w = cross(r, M); float mae = step(.9, dot(d, M)); vec2 q = vec2(dot(d, r), dot(d, w)) / .00454; float l = length(q), aa = max(fwidth(l), .03) * .8 + ks * .45, ep = uTu.w, ge = step(6., ep), f = .5 - .5 * cos(ep);
+  vec3 n = vec3(q, sqrt(max(0., 1. - l * l))), L = vec3(sin(ep) * .82, abs(sin(ep)) * (ep > -2.6 && ep < -1.2 ? .42 : -.57), -cos(ep)); float m = mae * (1. - smoothstep(1. - aa, 1. + aa, l)), li = smoothstep(-.01, .22, dot(n, L)),
+    u = max(max(max(umi(q, -.23, .52, .29), umi(q, .27, .46, .19)), max(umi(q, .50, .14, .23), umi(q, .80, .28, .10))), max(max(umi(q, .75, -.13, .15), umi(q, -.70, .20, .30)), max(max(umi(q, -.27, -.36, .18), umi(q, -.57, -.41, .10)), max(umi(q, .55, -.26, .09), umi(q, -.40, -.12, .13)))));
+  vec3 k = mix(vec3(1.6, 1.53, 1.36), vec3(.62, .21, .09) * (1. + .5 * q.y), ge); c = mix(c, c + k * (1. - .42 * u * (1. - ks)), m * li) + k * .012 * m * (1. - f) * (1. - f); return c + mae * mix(vec3(.60, .57, .50), vec3(.16, .06, .03), ge) * f * (exp(-l * .42) * .30 + ks * exp(-l * .11) * .55); }`;
+export const FSW = `uniform int uM; uniform vec2 uMu; uniform sampler2D tSo, tKo; uniform float uSo, uRo, uSk; uniform vec4 uMd; uniform vec3 uMc; ${KES} varying vec3 vW; varying vec2 vUv; ${KYOTU}
+${TUKI}
+// 日の部屋：写真の空のどこを見るか（横・縦のずらし、段＝1 上／−1 下／2 森の写真／3 オーロラ、w＝裏返し）。日の出・夕日・白夜などで、窓に来る空を選ぶ
+vec4 md = vec4(0.);
 // 窓の向こうの景色（CC0 の全天の写真）を、目から窓ごしに見た向きで引く。上の段＝右の窓、下の段＝左の窓。古いガラスのわずかなゆがみ・雨だれ・風のゆれを、向きのずれで足す
-vec3 soto(vec3 d, vec2 z) { d = normalize(vec3(d.x * uMu.x + d.z * uMu.y, d.y, -d.x * uMu.y + d.z * uMu.x)); float s = d.x < 0. ? -1. : 1.; vec2 q = vec2(.5 + atan(d.z * s, abs(d.x)) * .31831, clamp((asin(clamp(d.y, -1., 1.)) - .03) * .8426, .004, .994)) + z; q.y = clamp(q.y, .004, .994);
-  vec3 c = texture2D(tSo, vec2(clamp(q.x, .002, .998), (s > 0. ? .5 : 0.) + q.y * .5)).rgb; c = pow(c, vec3(2.2)); float l = dot(c, vec3(.2126, .7152, .0722)); return c * (1. + 1.6 * l * l); }
-void main() { vec3 d = normalize(vW - cameraPosition), c; float o = (vW.x + vW.z) * .13, y = vUv.y; vec2 u = vec2(vUv.x * 2.4 + o * 7., y * 1.66), z = (vec2(vn(u * vec2(3.1, 1.7)), vn(u * vec2(2.3, 2.9) + 7.)) - .5) * .006;
+vec3 soto(vec3 d, vec2 z, float ko) { d = normalize(vec3(d.x * uMu.x + d.z * uMu.y, d.y, -d.x * uMu.y + d.z * uMu.x)); float s = d.x < 0. ? -1. : 1.; vec2 q = vec2(.5 + atan(d.z * s, abs(d.x)) * .31831, clamp((asin(clamp(d.y, -1., 1.)) - .03) * .8426, .004, .994));
+  if (abs(md.z) > .5) { q = vec2(.5 + (q.x - .5) * (1. - 2. * md.w) + md.x, q.y + md.y); if (md.z < 1.5) s = md.z; } vec2 q0 = q * vec2(1., .5), gx = dFdx(q0) * ko, gy = dFdy(q0) * ko; q += z; q.y = clamp(q.y, .004, .994); q = vec2(clamp(q.x, .002, .998), (s > 0. ? .5 : 0.) + q.y * .5);
+  vec3 c = md.z > 1.5 ? textureGrad(tKo, q, gx, gy).rgb : textureGrad(tSo, q, gx, gy).rgb; c = pow(c, vec3(2.2)); float l = dot(c, vec3(.2126, .7152, .0722)); return c * (1. + 1.6 * l * l); }
+// 落ちる雨粒の筋：目には短い縦の筋に見える（秒速 6 m ほど）。遠い層ほど細かく多い。p＝（方位, 高さ）
+float ame(vec2 p, vec4 A, float T) { float s = 0., o = min(.10 + .27 * A.x, .70) * smoothstep(.10, .40, A.x);
+  for (int n = 0; n < 3; n++) { float N = float(n), gx = 135. - 38. * N, gy = 10. - 2.4 * N; vec2 a = vec2((p.x + p.y * .03 * A.x) * gx, p.y * gy); float c = floor(a.x), r = h1(c + N * 57.); a.y += r * 13. + T * gy * (.75 + .4 * N) * (.85 + .3 * r); vec2 e = vec2(c, floor(a.y)); float y = fract(a.y), w0 = (.0009 + .0005 * N) * (.6 + .5 * A.y) * gx, w = max(w0, fwidth(a.x) * .8);
+    s += step(1. - o, h2(e + N * 31.)) * smoothstep(w, w * .15, abs(fract(a.x) - .5 - (h2(e + 5.) - .5) * .5)) * min(w0 / w * 1.5, 1.) * smoothstep(0., .3, y) * smoothstep(1., .5, y) * (.45 + .55 * h2(e + 9.)) * (.6 + .25 * N); } return min(s, 1.); }
+// オーロラ：下の縁が明るい、緑のうすい幕（酸素の緑 557.7 nm。高い所は赤むらさき）。幕の筋は磁力線にそって立つ
+vec3 kyokko(float az, float el, float T) { vec3 c = vec3(.012, .020, .042) + vec3(.02, .03, .05) * exp(-el * 3.); float st = h2(floor(vec2(az, el) * 240.)); vec2 sf = fract(vec2(az, el) * 240.) - .5; c += vec3(.8, .85, 1.) * step(.992, st) * smoothstep(.35, .05, length(sf)) * (.3 + .7 * h1(st * 91.));
+  for (int n = 0; n < 2; n++) { float N = float(n), e0 = .36 + .13 * N + .055 * sin(az * (5. + 2. * N) + T * .07 + N * 2.) + .05 * vn(vec2(az * 9. + N * 7., T * .09)), t = (el - e0) / (.16 + .10 * vn(vec2(az * 6., T * .11 + N * 5.))); float r = vn(vec2(az * 85. + sin(T * .13 + N) * 3., T * .32 + N * 9.)) * .6 + vn(vec2(az * 23., T * .2 + N * 3.)) * .7, k = smoothstep(-.10, .06, t) * exp(-max(t, 0.) * 2.7) * (.10 + .75 * r * r * r); c += mix(vec3(.16, .95, .40), vec3(.55, .18, .50), smoothstep(.45, 1.5, t)) * k * (.85 - .35 * N); } return c; }
+void main() { bool ke = abs(uRo - uKr.x) < .5; vec4 A = ke ? uKa : vec4(1., 1., 0., 0.); vec3 C = ke ? uKb : vec3(1.); float T = ke ? uKr.y : uT, X = ke ? uKr.z : 0.; if (ke && uM == 7) md = uMd;   // 景の空
+  vec3 d = normalize(vW - cameraPosition), c; float y = vUv.y, az = atan(d.z, d.x); vec2 u = vec2(dot(vW.xz, vec2(-uMu.y, uMu.x)) + (dot(vW.xz, uMu) > 0. ? 41. : 0.), y * 1.66), z = (vec2(vn(u * vec2(3.1, 1.7)), vn(u * vec2(2.3, 2.9) + 7.)) - .5) * .006;
   vec3 k0 = uM == 1 ? vec3(.55, .60, .64) : uM == 3 ? vec3(.62, .74, .92) : uM == 6 ? vec3(.035, .05, .11) : uM == 7 ? vec3(.95, .74, .60) : uM == 8 ? vec3(.62, .52, .30) : vec3(.55, .66, .42); float t = 0.;
   if (uM == 1) {   // 雨：ガラスを伝うしずく。しずくの中は、景色がさかさに縮んで映る
-    for (int n = 0; n < 2; n++) { float g = n == 0 ? 9. : 17.; vec2 k = u * vec2(g, g * .42); float cl = floor(k.x), r = h2(vec2(cl, 3. + float(n))); k.y += uT * (.05 + .22 * r * r) + r * 9.; vec2 e = floor(k), f = fract(k) - .5; float a = h2(e + 11.), b = step(.52, a) * (.10 + .16 * h2(e + 5.)); f.x += (h2(e) - .5) * .5; f.y = f.y * 2.38 * .42 * 2.4 + (a - .5) * .5; float m = length(f); if (m < b) { z += -f * .55; t = max(t, smoothstep(b, b * .5, m)); } }
-    z.x += (vn(vec2(u.x * 21., u.y * 1.3 + uT * .25)) - .5) * .008; }
-  if (uM == 2 || uM == 5) z += (vec2(vn(vec2(d.x + d.z, d.y) * 9. + uT * .23), vn(vec2(d.z - d.x, d.y) * 11. - uT * .19)) - .5) * vec2(.010, .004) * (uM == 2 ? 1. : .4);
-  c = mix(k0, soto(d, z), uSo) * (uM == 6 ? .55 : uM == 1 ? 1.05 : 1.7) * (1. + .25 * t);
-  if (uM == 1) { vec2 r = vec2((d.x + d.z) * 90., d.y * 5. + uT * 3.1); c = mix(c, vec3(.78, .82, .86), .10 * smoothstep(.62, .95, vn(r))); }
-  if (uM == 3) for (int n = 0; n < 3; n++) { float g = 26. + 17. * float(n); vec2 a = vec2(atan(d.z, d.x), d.y) * g; a.y += uT * (.9 + .35 * float(n)); a.x += sin(uT * .35 + a.y * .4 + float(n)) * .6; vec2 e = floor(a), f = fract(a) - .5; float r = h2(e + float(n) * 17.); c = mix(c, vec3(1.5, 1.56, 1.65), .85 * step(.60, r) * smoothstep(.17, .04, length(f + (vec2(h2(e + 3.), h2(e + 8.)) - .5) * .6))); }
+    for (int n = 0; n < 2; n++) { float g = n == 0 ? 9. : 17.; vec2 k = u * vec2(g, g * .42); float cl = floor(k.x), r = h2(vec2(cl, 3. + float(n))); k.y += T * (.05 + .22 * r * r) + r * 9.; vec2 e = floor(k), f = fract(k) - .5; float a = h2(e + 11.), b = step(1. - .48 * A.x, a) * min((.10 + .16 * h2(e + 5.)) * mix(.55, 1., min(A.y, 1.4)), .25); f.x += (h2(e) - .5) * .5; f.y = f.y * 2.38 * .42 * 2.4 + (a - .5) * .5; float m = length(f); if (m < b) { z += -f * .55; t = max(t, smoothstep(b, b * .5, m)); } }
+    z.x += (vn(vec2(u.x * 21., u.y * 1.3 + T * .25)) - .5) * .0045 * min(A.x, 2.); }
+  if (uM == 2 || uM == 5) z += (vec2(vn(vec2(az * 1.4, d.y) * 9. + T * .23), vn(vec2(az * 1.4, d.y) * 11. - T * .19)) - .5) * vec2(.010, .004) * (uM == 2 ? A.x : .4);
+  c = mix(k0, soto(d, z, 1. + 26. * step(.001, t)), uSo * (ke ? uSk : 1.)) * (uM == 6 ? .55 : uM == 1 ? 1.05 : 1.7) * (1. + .25 * t);
+  if (md.z > 2.5) c = mix(k0 * .1, kyokko(az, asin(d.y), T), uSk);
+  if (uM == 1) { float l = dot(c, vec3(.30, .59, .11)); c = mix(c, mix(vec3(.98, 1.02, 1.06), vec3(.50, .54, .58), smoothstep(.55, .85, l)), (.42 + .16 * min(A.x, 2.)) * ame(vec2(az, asin(d.y)), A, T) * (1. - .7 * t));   // 雨粒は空を映すので、木の前では明るく、空の前では暗く見える
+     c += vec3(.75, .60, .38) * A.w * (.30 + 1.3 * t); }
+  if (uM == 2 && ke && uKr.w > 0.) { float l = dot(c, vec3(.30, .59, .11)), g = clamp((c.g - max(c.r, c.b) * .80) / (c.g + .02) * 4., 0., 1.); c = mix(c, l * mix(vec3(1.42, .90, .46), vec3(1.12, .98, .82), vn(d.xy * 7. + d.z * 5.)), uKr.w * g); }   // 晩秋から早春の風：緑の葉を枯れ色に
+  if (uM == 2 && A.x > 1.02) for (int n = 0; n < 2; n++) {   // 強い風：飛んでいく木の葉（長さ 8 cm ほど）
+    float N = float(n), g = 21. + 13. * N; vec2 a = vec2(az, d.y) * g; a.x += X * (6.5 + 1.5 * N); a.y += sin(X * .8 + N * 2.) * .5 + X * .7; vec2 e = floor(a), f = fract(a) - .5; float r = h2(e + N * 17.); f += (vec2(h2(e + 3.), h2(e + 8.)) - .5) * .6; float q = r * 40. + X * (2. + 3. * r); f = vec2(f.x * cos(q) + f.y * sin(q), f.y * cos(q) - f.x * sin(q)); c = mix(c, mix(vec3(.26, .15, .05), vec3(.20, .22, .07), h2(e + 6.) * (1. - uKr.w)), .88 * step(1. - .20 * (A.x - .85), r) * smoothstep(.15, .10, length(f * vec2(1., 1.7 + 1.6 * h2(e + 12.))))); }
+  if (uM == 3) { vec2 p = vec2(az, asin(d.y)); for (int n = 0; n < 4; n++) {   // 雪：窓のすぐ外から奥まで。大きさも速さ（秒速 1 m ほど）も、遠いほど小さく見える
+    float N = float(n), k = 1. / (1. + .55 * N), g = 40. / k; vec2 a = p * g; a.y += T * .135 * k * g; a.x += X * .10 * k * g + sin(T * (.5 + .1 * N) + a.y * .35 + N * 2.) * .5; vec2 e = floor(a), f = fract(a) - .5; float r = h2(e + N * 17.), b = .0017 * A.y * k * g * (.65 + .75 * h2(e + 21.)), w = max(b, fwidth(p.y) * g * .8); f += (vec2(h2(e + 3.), h2(e + 8.)) - .5) * (1. - 2. * min(w, .3)); f *= vec2(1., .86) + (vec2(h2(e + 13.), h2(e + 18.)) - .5) * .4;
+    c = mix(c, vec3(1.5, 1.56, 1.65), min(b * b / (w * w) * 1.4, 1.) * (.92 - .12 * N) * step(1. - .42 * A.x, r) * smoothstep(w, w * .35, length(f))); } }
+  if (ke) { float jk = uM == 7 && md.z > 2.5 ? uSk : 0.; c = mix(c, vec3(.92, .95, .98) * (uM == 6 ? .16 : 1.), A.z * .8 * (1. - jk)); if (uM == 3) c += vec3(.55, .46, .32) * A.w; c *= abs(md.z) > .5 ? mix(C, uMc, uSk) : uM == 6 ? uMc : C; if (uM == 6 && uTu.w != 0.) c = tuki(d, A.z, c);
+    if (uM == 7 && uTu.w != 0.) { float l = acos(min(dot(d, uTu.xyz), 1.)) / .00465, aa = max(fwidth(l), .06); c += uSk * (vec3(1.9, 1.75, 1.45) * (1. - smoothstep(1. - aa, 1. + aa, l)) + vec3(.62, .54, .40) * (exp(-l * .22) + .55 * exp(-l * .055))); } }   // うす雲ごしの日（白い円に見える。見かけの半径 0.27 度）
   dasu(c * 1.25, 1.); }`;
 // 壁に掛けた額の影：上の灯りから、下へ長く、下ほどやわらかい四角の影
 const FSB = `varying vec2 vUv; uniform vec4 uB; void main() { vec2 p = (vUv - .5) * uB.xy + vec2(0., .035), h = uB.zw * .5; float k = clamp(.5 - p.y / (h.y * 2.), 0., 1.), b = mix(.035, .11, k); vec2 d = abs(p) - h, q = 1. - smoothstep(vec2(-b), vec2(b), d); gl_FragColor = vec4(.035, .022, .012, .62 * q.x * q.y); }`;
-const VSW = `varying vec3 vW; varying vec2 vUv; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+export const VSW = `varying vec3 vW; varying vec2 vUv; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 
 export function createHall({ renderer, scene, camera, rooms, sp, v = '', acc = [], syo = null }) {
   const B = building({ renderer, sp, rooms, v, syo }), root = new T.Group(); root.name = '写実の館'; root.add(B.group); scene.add(root);
@@ -128,8 +157,8 @@ export function createHall({ renderer, scene, camera, rooms, sp, v = '', acc = [
 
   function kagebox(w, h) { const W = w + .5, H = h + .5, m = new T.Mesh(new T.PlaneGeometry(W, H), new T.ShaderMaterial({ vertexShader: VSK, fragmentShader: FSB, transparent: true, depthWrite: false, toneMapped: false, uniforms: { uB: { value: new T.Vector4(W, H, w, h) } } })); m.raycast = () => {}; m.renderOrder = 1; return m; }
   // 展示の一点（g＝絵のまん中の組。絵の面は z＝.014）
-  function tenji(g, w, h, map, { easel = false, i = -1, art = true, akari = true, fuda = 0 } = {}) { const K = new Kata(), at = V3(0, -h / 2 - (art ? .094 : .034) - (easel ? .156 : .135), easel ? .084 : .010); gaku(K, w, h, art); if (akari) tomosi(K, w, h / 2 + (art ? .094 : .034)); if (easel) { gaka(K, w, h); K.zai(Z.kami, .5, [.62, .50, .36]); K.oku2(0, 0, .003).hako(w + .13, h + .13, .012, .003); K.modoru(); K.zai(Z.ki); for (const y of [-.28, .28]) { K.oku2(0, y * h, -.010).hako(w + .13, .052, .016, .003); K.modoru(); } } else { const k = art ? .188 : .068, o = kagebox(w + k, h + k); o.position.z = .003; g.add(o); }
-    if (fuda) { K.zai(Z.sin); K.oku2(0, at.y, at.z - .0055).hako(fuda + .016, .166, .009, .003); K.modoru(); if (easel) for (const q of [-1, 1]) K.kuda([[q * fuda * .36, at.y + .07, at.z - .010], [q * fuda * .36, at.y + .112, at.z - .010]], .005, 6); } const m = mesh(K, i); g.add(m); const e = new T.Mesh(new T.PlaneGeometry(w, h), kaiga(map)); e.position.z = .014; e.userData.fuda = at; g.add(e); eba(g); return { waku: m, e, fuda: at }; }
+  function tenji(g, w, h, map, { easel = false, i = -1, art = true, akari = true, fuda = 0 } = {}) { const K = new Kata(), at = V3(0, -h / 2 - (art ? .094 : .034) - (easel ? .172 : .150), easel ? .084 : .010); gaku(K, w, h, art); if (akari) tomosi(K, w, h / 2 + (art ? .094 : .034)); if (easel) { gaka(K, w, h); K.zai(Z.kami, .5, [.62, .50, .36]); K.oku2(0, 0, .003).hako(w + .13, h + .13, .012, .003); K.modoru(); K.zai(Z.ki); for (const y of [-.28, .28]) { K.oku2(0, y * h, -.010).hako(w + .13, .052, .016, .003); K.modoru(); } } else { const k = art ? .188 : .068, o = kagebox(w + k, h + k); o.position.z = .003; g.add(o); }
+    if (fuda) { K.zai(Z.sin); K.oku2(0, at.y, at.z - .0055).hako(fuda + .016, FUDA_H + .016, .009, .003); K.modoru(); if (easel) for (const q of [-1, 1]) K.kuda([[q * fuda * .36, at.y + .09, at.z - .010], [q * fuda * .36, at.y + .128, at.z - .010]], .005, 6); } const m = mesh(K, i); g.add(m); const e = new T.Mesh(new T.PlaneGeometry(w, h), kaiga(map)); e.position.z = .014; e.userData.fuda = at; g.add(e); eba(g); return { waku: m, e, fuda: at }; }
 
   // ---- まん中の台：石の脚、黒い石の天板、青銅の館の模型。名は、その部屋のある向きに刻む
   function dai({ names, faceTh, NF, LIB_FACE_K = 1 }) { const g = new T.Group(), K = new Kata(), s = 1 / 50;
@@ -162,8 +191,9 @@ export function createHall({ renderer, scene, camera, rooms, sp, v = '', acc = [
   // 区画の色の帯：床にはめた七宝と、細い真鍮のふち。面は平らに（ふちの丸みは遠くで光の点になる）
   function obi(i, L, col) { const c = new T.Color(col), K = new Kata(), men = (a, b) => K.quad(...[[a, -L / 2], [b, -L / 2], [b, L / 2], [a, L / 2]].map(([x, z]) => K.ten([x, .0035, z], [0, 1, 0], x, z))); K.zai(Z.sin, .5); men(-.024, -.019); men(.019, .024); K.zai(Z.shippo, .3, [c.r, c.g, c.b]); men(-.019, .019); return mesh(K, i); }
   function turi(i, w, h, up) { const K = new Kata(); K.zai(Z.kami, .55, [.92, .86, .72], .85); K.oku2(0, 0, 0).hako(w - .016, h - .016, .013, .002); K.modoru(); K.zai(Z.sin).waku(w, h, [[.022, -.016], [.022, .016], [.016, .021], [.004, .021], [0, .016], [0, -.016], [.004, -.021], [.016, -.021], [.022, -.016]]); for (const s of [-1, 1]) { K.kuda([[s * w * .42, h / 2 + .02, 0], [s * w * .42, h / 2 + up, 0]], .0055, 6); K.oku2(s * w * .42, h / 2 + .03, 0).hako(.03, .03, .03, .006); K.modoru(); } return mesh(K, i); }
-  const mado = i => { const m = new T.ShaderMaterial({ name: '窓の外' + i, vertexShader: VSW, fragmentShader: FSW, toneMapped: false, uniforms: { ...B.com, uM: { value: ({ ame: 1, kaze: 2, yuki: 3, hyakkei: 4, yasai: 5, tsuki: 6, taiyo: 7, tsuchi: 8 })[rooms[i].slug] || 0 }, uMu: { value: new T.Vector2(Math.cos(rooms[i].th), Math.sin(rooms[i].th)) }, tSo: { value: hai }, uSo: { value: 0 } } }); MADO.set(i, m); return m; };
+  const mado = i => { const m = new T.ShaderMaterial({ name: '窓の外' + i, vertexShader: VSW, fragmentShader: FSW, toneMapped: false, uniforms: { ...B.com, uM: { value: ({ ame: 1, kaze: 2, yuki: 3, hyakkei: 4, yasai: 5, tsuki: 6, taiyo: 7, tsuchi: 8 })[rooms[i].slug] || 0 }, uMu: { value: new T.Vector2(Math.cos(rooms[i].th), Math.sin(rooms[i].th)) }, tSo: { value: hai }, uSo: { value: 0 }, uRo: { value: i } } }); MADO.set(i, m); return m; };
   // 窓の外の写真は、その部屋が見えはじめてから読む（はじめの一枚をおくらせない）。来るまでは、同じ色あいのやわらかな明るさ
+  const sotoMori = () => { if (sotoMori.y) return; sotoMori.y = 1; TL.load(`bld/soto_hyakkei${sp ? '_s' : ''}.webp?v=20261225a`, t => { t.colorSpace = T.NoColorSpace; t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 4; renderer.initTexture?.(t); B.com.tKo.value = t; }); };   // 木漏れ日の窓に使う、森の写真
   const sotoYomu = (m, i) => { if (m.userData.yobi) return; m.userData.yobi = 1; TL.load(`bld/soto_${rooms[i].slug}${sp ? '_s' : ''}.webp?v=20261225a`, t => { t.colorSpace = T.NoColorSpace; t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 4; renderer.initTexture?.(t); m.uniforms.tSo.value = t; m.userData.kita = 1; }, undefined, () => {}); };
 
   // ---- 床に映る置きものと碧（PC だけ。映り込みの建物は、見回しの画から引く）
@@ -190,5 +220,5 @@ export function createHall({ renderer, scene, camera, rooms, sp, v = '', acc = [
   // 見えている部屋の窓の外を読み、来たらやわらかく映す
   const MADO = new Map(); let hi = 0; function soto(dt) { hi += dt; if (hi < 1.2) return; for (const [i, m] of MADO) { if (B.st.heya[i]) sotoYomu(m, i); if (m.userData.kita && m.uniforms.uSo.value < 1) m.uniforms.uSo.value = min(1, m.uniforms.uSo.value + dt * 1.6); } }
   function tick(dt, t, cam) { B.com.uT.value = t % 1000; if (!st.ready) return; cam.updateMatrixWorld(); B.narabe(cam); soto(dt); utsusi(cam); }
-  return { root, B, st, yomuSyo, mono, akari, kaiga, zuhan, mesh, eba, tenji, gaku, tomosi, dai, tobira, obi, turi, mado, env, yomu, tick, kumu, Kata, Z, UTSU };
+  return { root, B, st, sotoMori, terasu: i => { const m = mats.get(i); if (m) terasi(i, m); }, yomuSyo, mono, akari, kaiga, zuhan, mesh, eba, tenji, gaku, tomosi, dai, tobira, obi, turi, mado, env, yomu, tick, kumu, Kata, Z, UTSU };
 }

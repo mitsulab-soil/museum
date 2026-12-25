@@ -393,13 +393,14 @@ body.oto #hint,body.oto #zones{display:none!important}
 <link rel="modulepreload" href="vendor/three/build/three.module.js">
 <link rel="modulepreload" href="vendor/three/examples/jsm/utils/BufferGeometryUtils.js">
 <link rel="modulepreload" href="common.js">
-<link rel="modulepreload" href="library.js?v=20261225a">
-<link rel="modulepreload" href="anim3d.js?v=20261225a">
-<link rel="modulepreload" href="holo.js?v=20261225a">
-<link rel="modulepreload" href="hall.js?v=20261225a">
-<link rel="modulepreload" href="building.js?v=20261225a">
+<link rel="modulepreload" href="library.js?v=20261225c">
+<link rel="modulepreload" href="anim3d.js?v=20261225c">
+<link rel="modulepreload" href="holo.js?v=20261225c">
+<link rel="modulepreload" href="hall.js?v=20261225c">
+<link rel="modulepreload" href="building.js?v=20261225c">
+<link rel="modulepreload" href="keisora.js?v=20261225c">
 <link rel="modulepreload" href="kit/aoi_motion.js?v=62">
-<link rel="modulepreload" href="creatures3d.js?v=20261225a">
+<link rel="modulepreload" href="creatures3d.js?v=20261225c">
 <link rel="modulepreload" href="kit/aoi_mocap.js">
 <link rel="modulepreload" href="kit/aoi_robe.js">
 <link rel="modulepreload" href="creatures_kochou.js">
@@ -407,8 +408,8 @@ body.oto #hint,body.oto #zones{display:none!important}
 
 <!-- Start the same 3D module graph and Aoi asset while the data scripts arrive.
      modulepreload does not execute museum.js before window.MUSEUM/VOICE/BOOKS. -->
-<link rel="modulepreload" href="museum.js?v=20261225b" fetchpriority="high">
-<link rel="modulepreload" href="aoi_hasi.js?v=20261225b" fetchpriority="low">
+<link rel="modulepreload" href="museum.js?v=20261225c" fetchpriority="high">
+<link rel="modulepreload" href="aoi_hasi.js?v=20261225c" fetchpriority="low">
 <link rel="modulepreload" href="aoi3/aoi.js?v=12251050" fetchpriority="low">
 <link rel="modulepreload" href="aoi3/nuno3.js?v=12250434" fetchpriority="low">
 <link rel="modulepreload" href="aoi3/ugoki.js?v=12250434" fetchpriority="low">
@@ -594,7 +595,7 @@ button#go,button#menu,button#bkX,a[href^="https://mitsulab.jp/x/58/"][target="_t
 <script>/* 碧の声の表（大きい）は、館が組み上がってから読む（2026-11-03 起動 2 秒） */addEventListener('load',function(){setTimeout(function(){var v=document.createElement('script');v.src='data/voice.js?v=20261211';v.onload=function(){window.__voiceReady&&__voiceReady()};v.onerror=function(){window.VOICE=window.VOICE||{};window.__voiceReady&&__voiceReady()};document.body.appendChild(v)},300)});</script>
 <script src="data/books.js" onerror="window.BOOKS=[]"></script>
 <script src="data/anim.js" onerror="window.ANIM=[]"></script>
-<script>if(location.protocol!=='file:'){var s=document.createElement('script');s.type='module';s.src='museum.js?v=20261225b';document.body.appendChild(s);}</script>
+<script>if(location.protocol!=='file:'){var s=document.createElement('script');s.type='module';s.src='museum.js?v=20261225c';document.body.appendChild(s);}</script>
 <noscript><p style="padding:20px">この博物館は JavaScript で動きます。</p></noscript>
 <p id="askLine"><b>森羅博物館</b>ここを出たら、空か足もとに、絵と同じ色を一つ探してみてください。<small>碧の案内をはじめる（音が出ます）</small></p>
   <style>#askLine{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 196px);width:min(560px,calc(100vw - 40px));padding:8px 12px;background:rgba(14,11,8,.86);border:1px solid rgba(201,164,92,.45);border-radius:3px;box-sizing:border-box;margin:0;text-align:center;z-index:6;pointer-events:none;font:15px/1.8 var(--mu-serif,serif);letter-spacing:.06em;color:#f6efdf;text-shadow:0 0 2px #03060f,0 0 6px rgba(3,6,15,.95),0 1px 12px rgba(3,6,15,.85)}#askLine small{display:block;font-size:12px;opacity:.85;margin-top:4px}body.woke #askLine{display:none}@media (max-width:440px){body:not(.woke) #hint{display:none!important}}@media (max-width:440px){#askLine{top:calc(max(10px,env(safe-area-inset-top)) + 160px);font-size:14px}}</style>
@@ -619,7 +620,10 @@ button#go,button#menu,button#bkX,a[href^="https://mitsulab.jp/x/58/"][target="_t
 #guideFold{background:var(--mu-panel)!important;border:1px solid var(--mu-line)!important;border-radius:2px!important;color:#4a3a26!important;font-size:13px!important;text-shadow:none}
 #guideFold::after{content:"";position:absolute;inset:-8px -6px}
 body.reading-aloud #guideFold{display:none}   /* 本を読むあいだは「とめる」があるので、頁の数字に重なる札は出さない */
-#guide.folded{background:var(--mu-panel)}
+/* 2026-12-25 たたんだ字幕の印：顔の絵を外してから 8 px の点になっていて、見つからず押せなかった → 「字幕をひらく」の小さな札（押す所 44 px） */
+#guide.folded{left:50%;transform:translateX(-50%);width:auto;min-height:44px;padding:0 18px;border-radius:2px;background:var(--mu-panel);border:1px solid var(--mu-line);box-shadow:0 4px 14px rgba(60,40,16,.12)}
+#guide.folded::before{content:"字幕をひらく";font:600 14px/1 var(--mu-serif,serif);letter-spacing:.08em;margin-right:-.08em;color:#4a3a26;text-shadow:none}body.hi #guide.folded::before{color:#fff}
+@media (min-width:821px){body.panel-open #guide.folded{left:12px;transform:none;width:auto}}
 body.deta #askLine{display:none}@media (min-width:700px){body.deta:not(.woke) #guide{top:auto!important;bottom:max(10px,env(safe-area-inset-bottom))!important}}
 #roomCard{top:104px;width:max-content;max-width:calc(100vw - 40px);padding:12px 28px 13px;background:var(--mu-panel);border:1px solid var(--mu-line);border-radius:2px;box-shadow:0 4px 14px rgba(60,40,16,.12);text-shadow:none}#roomCard .k:empty{display:none}#roomCard b{font-size:29px;color:#2f2317;letter-spacing:.1em;margin:0 0 3px}#roomCard .k,#roomCard span{font-size:14px;color:#5c4a33;font-family:var(--mincho)}@media (max-width:600px){#roomCard{top:calc(max(10px,env(safe-area-inset-top)) + 96px);padding:9px 22px 10px}#roomCard b{font-size:25px}#roomCard .k,#roomCard span{font-size:13px}}
 #startCue{display:none!important}   /* 同じ問いは、下の札（#askLine）だけに出す */
@@ -649,12 +653,12 @@ body.oto #say{background:none;border:0;box-shadow:none}body.oto #askLine{top:cal
 #holoBar .btn{background:var(--mu-panel);border-color:var(--mu-line);color:#2f2317}#holoBar .btn.pri{background:#7a5a1e;border-color:#7a5a1e;color:#fffaf0}
 #boot{background:none}#boot .b-name{color:#2f2317}#startWarn{background:#fbf6ea;color:#2f2317;border:1px solid var(--mu-line);border-radius:3px}
 #shelfBar button,#libHint{background:var(--mu-panel);border-color:var(--mu-line);color:#2f2317;border-radius:3px}#shelfBar button{border-left-color:var(--c)}#shelfBar .betu{margin-left:22px;position:relative}#shelfBar .betu::before{content:"";position:absolute;left:-21px;top:9px;bottom:9px;width:2px;background:#b98f45}
-body.inlib #roomCard{top:calc(max(10px,env(safe-area-inset-top)) + 186px)}@media (max-width:600px){body.inlib #where{display:none}body.inlib #shelfBar{top:calc(max(10px,env(safe-area-inset-top)) + 92px);display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible}body.inlib #shelfBar button{min-height:44px;padding:0 4px;font-size:14px;letter-spacing:.02em}body.inlib #shelfBar .betu{margin-left:14px}body.inlib #shelfBar .betu::before{left:-17px;top:7px;bottom:7px}body.inlib #roomCard{top:calc(max(10px,env(safe-area-inset-top)) + 252px)}}   /* 書架の間：題の札を、本の帯の下に */
+body.inlib #roomCard{top:calc(max(10px,env(safe-area-inset-top)) + 186px)}@media (max-width:600px){body.inlib #where{display:none}body.inlib #shelfBar{top:calc(max(10px,env(safe-area-inset-top)) + 68px);display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible}body.inlib #shelfBar button{min-height:44px;padding:0 4px;font-size:14px;letter-spacing:.02em}body.inlib #shelfBar .betu{margin-left:14px}body.inlib #shelfBar .betu::before{left:-17px;top:7px;bottom:7px}body.inlib #roomCard{top:calc(max(10px,env(safe-area-inset-top)) + 228px)}}   /* 書架の間：題の札を、本の帯の下に */
 #joy{background:rgba(250,245,233,.55);border-color:var(--mu-line)}
-@media (max-width:600px){#tools{gap:5px;width:100%;justify-content:center}#tools .mu-icon{width:56px;height:58px}#mini{width:72px;height:84px}#mini canvas{width:64px;height:64px;margin-top:-16px}#mini span{right:auto;left:0;width:100%;text-align:center;bottom:5px}
+@media (max-width:600px){#tools{gap:5px;width:100%;justify-content:center}#tools .mu-icon{width:56px;height:58px}#mini{width:56px;height:58px}#mini canvas{width:40px;height:40px;margin-top:-16px}#mini span{right:auto;left:0;width:100%;text-align:center;bottom:5px}
  #askLine{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 34px)!important;font-size:15px!important;line-height:1.7!important;padding:9px 14px!important;width:calc(100vw - 40px)!important}#askLine b{display:block;font-size:19px;letter-spacing:.14em;margin:1px 0 3px}#askLine small{font-size:14.5px!important;margin:7px auto 3px;padding:8px 20px}
- #where{padding:4px 12px!important;top:calc(max(10px,env(safe-area-inset-top)) + 94px)!important}body.kanban #where{opacity:0!important}#where b{font-size:14.5px!important}#where small{font-size:12.5px!important}
- #hint span{font-size:14px!important}#acts .btn{font-size:14px!important}}
+ #where{padding:4px 12px!important;top:calc(max(10px,env(safe-area-inset-top)) + 68px)!important}body.kanban #where{opacity:0!important}#where b{font-size:14.5px!important}#where small{font-size:12.5px!important}
+ #hint span{font-size:14px!important}#acts{margin:6px 0 0!important}#acts .btn{font-size:14px!important}}
 body.hi #where b,body.hi #where small{color:#fff!important}body.hi #where{background:#000!important}
 body.hi #tools .mu-icon,body.hi #mini,body.hi #askLine,body.hi #hint span,body.hi #guideFold,body.hi #zones,body.hi #crCard{background:#000!important;color:#fff!important;border:2px solid #fff!important}body.hi #tools .mu-icon span,body.hi #mini span,body.hi #crCard :is(b,p,i,small,#crSee),body.hi #zones :is(b,small,button){color:#fff!important}body.hi #zones .zl button{background:#000}
 </style>

@@ -9,10 +9,11 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { esc, fname, licHTML, credit } from "./common.js";
-import { LIB, libWalkable, buildLibrary, createReader, bookList } from "./library.js?v=20261225a";
-import { createExhibit } from "./anim3d.js?v=20261225a";
-import { createHolo } from "./holo.js?v=20261225a";
-import { createHall } from "./hall.js?v=20261225a";
+import { LIB, libWalkable, buildLibrary, createReader, bookList } from "./library.js?v=20261225c";
+import { createExhibit } from "./anim3d.js?v=20261225c";
+import { createHolo } from "./holo.js?v=20261225c";
+import { createHall, FUDA_H } from "./hall.js?v=20261225c";
+import { createKeisora } from "./keisora.js?v=20261225c";
 // 碧の動きと表情（共通の部品 AoiMotion の写し・2026-10-13）。kit/ は 12_ブランド/_共通3D/kit/ の aoi_motion.js・aoi_mocap.js・aoi_mocap.json・aoi_robe.js の写し
 import { AoiMotion, inferGestures, warmAoi, aoiYield } from "./kit/aoi_motion.js?v=62";
 
@@ -221,6 +222,7 @@ function flush() {
 //   ここに置くのは、歩く・押す判定に使う見えない面（nuri）と、題字・窓の外・扉・区画のしるし・景の間
 const SPH = isTouch || innerWidth < 700, nuri = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
 const H = createHall({ renderer, scene, camera, rooms, sp: SPH, v: "?v=20261225a", acc: rooms.map(r => r.acc), syo: LIB_FACE.th });
+const KS = createKeisora({ B: H.B, rooms, terasu: H.terasu, mori: H.sotoMori });   // 景の空
 const kakusu = m => { m.visible = false; m.updateMatrixWorld(true); return m; };
 const putF = (tag, mat, geo, f, u, v, y, rotY, rotX) => { const p = WF(f, u, v); p.y = y; put(tag, mat, geo, p, rotY, rotX); };
 // 石に刻んだ字：下の縁に光、面に濃い青銅色
@@ -474,8 +476,9 @@ function animTapped(it) {
   goTo(stand, look, () => { const rel = bindCreatures([it]); followGaze(it); talk([L.work, L.come].filter(Boolean), acts).then(rel); });
 }
 // 2026-11-30 採点「抜け出た燕が画面の端で気づかない」→ 出てから 4 秒だけ、目がそっと生きものを追う（大きくは振らない）
-function followGaze(it) { if (RM) return; const y0 = me.yaw, p0 = me.pitch, t0 = performance.now();
-  const step = () => { const t = (performance.now() - t0) / 1000; if (t > 5 || dragging || me.path.length) return; const c = it.cpos; if (c) { const want = Math.atan2(-(c.x - me.pos.x), -(c.z - me.pos.z)), d = Math.max(-.9, Math.min(.9, wrapA(want - y0))), w = Math.min(1, t / .8) * (t > 4 ? Math.max(0, 1 - (t - 4)) : 1);
+function followGaze(it) { if (RM) return; const y0 = me.yaw, p0 = me.pitch, t0 = performance.now(), gx = it.g.position.x - me.pos.x, gz = it.g.position.z - me.pos.z, ye = Math.atan2(-gx, -gz),
+    haba = Math.max(.12, Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect) - it.w * .3 / Math.hypot(gx, gz));   // 2026-12-25 絵が画の外へ出ない所まで（スマホで、絵が消えて鳥だけになった）
+  const step = () => { const t = (performance.now() - t0) / 1000; if (t > 5 || dragging || me.path.length) return; const c = it.cpos; if (c) { const want = Math.atan2(-(c.x - me.pos.x), -(c.z - me.pos.z)), e0 = wrapA(ye - y0), d = clamp(wrapA(want - y0), Math.max(-.9, e0 - haba), Math.min(.9, e0 + haba)), w = Math.min(1, t / .8) * (t > 4 ? Math.max(0, 1 - (t - 4)) : 1);
       me.yaw = y0 + d * w;   /* 燕を画の中央寄りに */ const wp = Math.atan2(c.y - me.pos.y, Math.hypot(c.x - me.pos.x, c.z - me.pos.z)); me.pitch = p0 + Math.max(-.25, Math.min(.11, wp - p0)) * w * .7;   /* 2026-12-25 PC：上を向きすぎると、画架の札が下の字に隠れた */ }
     requestAnimationFrame(step); }; requestAnimationFrame(step); }
 function followAnim(it) {   // 生きものが扉まで行き、見る人がついて行く。着いたら絵へもどる
@@ -525,13 +528,46 @@ function bayTitle(bay) {
   }, 1024);
   t.position.set(0, 3.6, .015); bay.g.add(t); bay.title = t;
 }
+// 壁の札の題：外国語の題は外す（ひらいた札には、もとのまま全部出る）
+function fudaDai(t) {
+  if (!/[ぁ-んァ-ヶ一-龠]/.test((t || "").replace(/（[^）]*）/g, ""))) return t || "";
+  return t.replace(/\s*／\s*[A-Za-zÀ-ž"“'‘][^）]*(?=）|$)/g, "").replace(/（\s*[A-Za-zÀ-ž"“'‘Ѐ-ӿ가-힣][^）]*）/g, "").replace(/\s{2,}/g, " ").trim();
+}
+// 札の作者：長いときは、名のかっこ・年のかっこの順に外し、それでも長ければ初めの一人＋「ほか」
+function fudaHito(g, a, d, max) {
+  const so = x => [x, d].filter(Boolean).join("　"), ok = x => g.measureText(so(x)).width <= max; if (!a || ok(a)) return so(a);
+  const b = a.replace(/（[^（）]*(（[^（）]*）[^（）]*)*）/g, "").trim() || a; if (ok(b)) return so(b);
+  d = d.replace(/（[^（）]*(（[^（）]*）[^（）]*)*）/g, "").trim() || d; if (ok(b)) return so(b);   // 年の添え書きは、札をひらくと読める
+  const c = b.split(/[／、]/).map(x => x.trim()).filter(Boolean); return so(c.length > 1 ? c[0] + " ほか" : b);
+}
+// 作者の行が長くて小さくなるときは、名の切れ目（中黒・空き・読点）で二行に
+function wakeHito(g, t) {
+  let b = null, m = 1e9; for (let i = 3; i < t.length - 2; i++) if (/[・／、\s]/.test(t[i - 1]) && !/[・／、\s]/.test(t[i])) { const x = t.slice(0, i).trim(), y = t.slice(i), v = Math.max(g.measureText(x).width, g.measureText(y).width); if (v < m) { m = v; b = [x, y]; } }
+  return b;
+}
+// 題を二つに分ける：まん中に近い、空き・中黒・かっこの切れ目・助詞のうしろを選ぶ。カタカナや英字の語の途中、『』の中では切らない
+function wakeDai(t) {
+  const c = [...t], n = c.length, go = /[ァ-ヶーa-zA-Z0-9À-ž]/, jo = /[のをにはがでともへや]/, ato = /[のをにがとへ]/; if (n < 9) return null; let b = 0, m = 1e9, fu = 0;
+  for (let i = 1; i < n - 2; i++) {
+    const p = c[i - 1], q = c[i]; if (/[《「『（〈]/.test(p)) fu++; if (/[》」』）〉]/.test(p)) fu = Math.max(0, fu - 1); if (i < 3) continue;
+    const v = Math.abs(i - n / 2) - (/[\s、。》」』）〉─—―：]/.test(p) || /[《「『（〈]/.test(q) ? n * .26 : p === "・" ? n * .06 : ato.test(p) && !jo.test(q) ? n * .16 : 0) + (jo.test(q) ? n * .3 : 0) + (go.test(p) && go.test(q) ? n * .3 : 0) + (fu ? n * .3 : 0)
+      + (/[一-龠]/.test(p) && /[ぁ-ん]/.test(q) || /[一-龠]/.test(p) && /[一-龠]/.test(q) ? n * .1 : 0) + (/[、。》」』）〉ーっッゃゅょャュョァィゥェォ・─—―：\s]/.test(q) || /[《「『（〈]/.test(p) ? n : 0);
+    if (v < m) { m = v; b = i; }
+  }
+  return [c.slice(0, b).join("").trim(), c.slice(b).join("").trim()];
+}
 function labelCard(w, wm = .62, lazy = false) {
-  // 絵の下の小さな真鍮縁の札：題（1 行）と、作者・年（1 行）
-  const who = [w.artist || w.author || "", w.date === "いま" ? "" : w.date].filter(Boolean).join("　");
-  return textPlane(wm, .15, (g, W_, H) => {
+  // 絵の下の小さな真鍮縁の札：題（長い題は 2 行）と、作者・年（1 行）
+  const dai = fudaDai(w.title), toshi = w.date === "いま" ? "" : (w.date || "").replace(/^いま（(.+)）$/, "$1");
+  return textPlane(wm, FUDA_H, (g, W_, H) => {
     g.fillStyle = "#efe5cf"; g.fillRect(0, 0, W_, H); g.strokeStyle = "#a8864a"; g.lineWidth = 6; g.strokeRect(3, 3, W_ - 6, H - 6);
-    g.fillStyle = "#2a2018"; g.textAlign = "center"; fit(g, w.title || "", W_ * .92, `600 %px ${MINCHO}`, Math.round(H * .36)); g.fillText(w.title || "", W_ / 2, H * .45);
-    g.fillStyle = "#5a4a34"; fit(g, who, W_ * .92, `%px ${GOTH}`, Math.round(H * .25)); g.fillText(who, W_ / 2, H * .84);
+    g.fillStyle = "#2a2018"; g.textAlign = "center"; g.font = `600 ${Math.round(H * .38)}px ${MINCHO}`; const futa = g.measureText(dai).width > W_ * 1.32 ? wakeDai(dai) : null;   // 長い題は、切れ目のよい所で二行に
+    if (futa) { const z = Math.round(H * .275); g.font = `600 ${z}px ${MINCHO}`; const o = futa.map(l => z * Math.min(1, W_ * .93 / g.measureText(l).width)), lo = Math.min(...o); o.forEach((v, i) => { g.font = `600 ${Math.floor(Math.min(v, lo * 1.4))}px ${MINCHO}`; g.fillText(futa[i], W_ / 2, H * (i ? .575 : .30)); }); }   // 一行が長くても、もう一行まで小さくしない
+    const hz = Math.round(H * (futa ? .23 : .30)); g.font = `500 ${hz}px ${GOTH}`; const who = fudaHito(g, w.artist || w.author || "", toshi, W_ * 1.24), h2 = !futa && g.measureText(who).width > W_ * 1.3 ? wakeHito(g, who) : null;   // 長い名は二行に（題は一行のとき）
+    if (!futa) { g.font = `600 10px ${MINCHO}`; fit(g, dai, W_ * .93, `600 %px ${MINCHO}`, Math.round(H * (h2 ? .30 : .38))); g.fillText(dai, W_ / 2, H * (h2 ? .355 : .455)); }
+    g.fillStyle = "#5a4a34";
+    if (h2) { const z = Math.round(H * .215); g.font = `500 ${z}px ${GOTH}`; g.font = `500 ${Math.floor(z * Math.min(1, W_ * .93 / Math.max(...h2.map(l => g.measureText(l).width))))}px ${GOTH}`; g.fillText(h2[0], W_ / 2, H * .63); g.fillText(h2[1], W_ / 2, H * .88); }
+    else { fit(g, who, W_ * .93, `500 %px ${GOTH}`, hz); g.fillText(who, W_ / 2, H * (futa ? .875 : .845)); }
   }, 768, lazy);
 }
 function loadImg(url) { return new Promise((res, rej) => { const im = new Image(); im.decoding = "async"; im.onload = () => res(im); im.onerror = rej; im.src = url; }); }
@@ -540,7 +576,7 @@ async function hang(bay, sl) {
   let c, ww, hh;
   if (sl.quote) {   // 言葉の一枚：紙にたて書き（外の言葉は横書き）。額に入れ、絵と同じ札を下に付ける（2026-12-25）
     if (/[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7FF]/.test((w.quote || "") + (w.author || ""))) await document.fonts.load('20px "KRsub"', w.quote || "").catch(() => {});   // 韓国語の字の書体を読んでから描く
-    const { kufuda } = await import("./kufuda.js?v=20261225a"); if (!bay.near || sl.mesh) return;
+    const { kufuda } = await import("./kufuda.js?v=20261225c"); if (!bay.near || sl.mesh) return;
     ({ c, w: ww, h: hh } = kufuda(w.quote || "", isTouch ? 480 : 700));
   } else {
   const im = await loadImg(w.f);
@@ -718,14 +754,56 @@ function aoiSideFor(viewerDist, want, fwd) {
   return Math.sign(want) * Math.min(Math.abs(want), fit);
 }
 function explainBay(b) {
-  seen.bays.add(b); explore.bay = b; talkKind = "bay"; talkAt = { i: b.r.i, j: b.k.j }; hanasi = { k: b.k, x: me.pos.x, z: me.pos.z, t: 0 };
+  seen.bays.add(b); explore.bay = b; keiIma = null; talkKind = "bay"; talkAt = { i: b.r.i, j: b.k.j }; hanasi = { k: b.k, x: me.pos.x, z: me.pos.z, t: 0 };
   const K = T.rooms[b.r.i].kei[b.k.j], narrow = innerWidth / innerHeight < .8, inv = new THREE.Vector3(me.pos.x, 0, me.pos.z).sub(b.center).applyAxisAngle(new THREE.Vector3(0, 1, 0), -b.facing);
   A.goal = new THREE.Vector3(aoiSideFor(Math.abs(inv.z), inv.x < -.8 ? (narrow ? .95 : 2.6) : (narrow ? -.95 : -2.6), narrow ? .8 : 1.4), 0, narrow ? .8 : 1.4).applyAxisAngle(new THREE.Vector3(0, 1, 0), b.facing).add(b.center);
   A.look = b.center.clone();
-  curActs = () => [["札をひらく", () => openPanel(b.k, b.slots[0]?.w), true], ["⏭", skipLine, false, "このことばをとばす"], ["部屋をえらぶ", openMap]];
+  curActs = () => [["札をひらく", () => openPanel(b.k, b.slots[0]?.w), true], ...sotoAct(b), ["⏭", skipLine, false, "このことばをとばす"], ...(innerWidth < 600 ? [] : [["部屋をえらぶ", openMap]])];
   setActs(curActs()); $("guide").hidden = false; if ($("guide").classList.contains("folded")) fold(false);
   const rel = bindCreatures(roomCreatures(b.r.slug, b.k.id));
-  sayQ([...K.lines, K.side], { before: (t, n) => { A.point = n === 1 ? 1 : 0; A.talkT = 0; } }).then(ok => { rel(); if (ok) { A.point = 0; curActs = freeActs; setActs(freeActs()); } });
+  sayQ([...K.lines, K.side], { before: (t, n) => { A.point = n === 1 ? 1 : 0; A.talkT = 0; } }).then(ok => { rel(); if (ok) { A.point = 0; keiIma = b; curActs = () => keiIma ? keiActs(keiIma) : freeActs(); setActs(curActs()); } });
+}
+// ---------------------------------------------------------------- 景の空と「外で会うなら」（2026-12-25 採点「実際の景色へ向けた問いがない」「受けとり方が変わる場面がない」）
+//   碧が話している景の雨・風・雪・月・日が、その部屋のガラスの天井と窓に出る。「外で会うなら」を押すと、一歩下がって窓を見上げ、借りた録音があれば聞こえ、外で試すこと（解説の「やってみる」の文）が字幕に出る
+let keiIma = null;   // 話し終えて、まだその前にいる景
+const sotoAct = (b, sl) => b.k.invite ? [["外で会うなら", () => sotoMiru(b, sl)]] : [];
+const keiActs = b => [["札をひらく", () => openPanel(b.k, b.slots[0]?.w), true], ...sotoAct(b), ["部屋をえらぶ", openMap]];
+function keisoraTick(dt) {
+  const z = region(me.pos.x, me.pos.z), i = z.kind === "room" ? z.i : -1; let k = null;
+  if (i >= 0) { if (talkAt && talkAt.i === i) k = rooms[i].kei[talkAt.j]; else { const q = KS.kei; k = q && q.room === i && q.bay && Math.hypot(me.pos.x - q.bay.center.x, me.pos.z - q.bay.center.z) < 8.5 ? q : null; } }
+  KS.tick(dt, i, k);
+  if (SOTO && (talkKind !== "soto" || (SOTO === 2 && me.path.length))) { SOTO = 0; KS.kurasu(0); YORI.to = 0; }   // 歩きだしたら、灯をもどす
+  if (dragging) YORI.to = 0;   // 見まわすときは、寄りだけをほどく（灯は落としたまま、ガラスの天井も見上げられる）
+  { const d = YORI.to - YORI.k; if (Math.abs(d) > .002) { YORI.k = RM ? YORI.to : YORI.k + d * (1 - Math.exp(-dt * (YORI.to ? 1.1 : 3.2))); if (Math.abs(YORI.to - YORI.k) < .003) YORI.k = YORI.to; setFov(); } }
+  if (keiIma && !SP.resolve && Math.hypot(me.pos.x - keiIma.center.x, me.pos.z - keiIma.center.z) > 8.5) { keiIma = null; curActs = freeActs; setActs(freeActs()); }
+}
+// 目の向きを、そっと動かす（歩きながらでも）。なぞったら止める
+function mieta(yaw, pitch, sec) {
+  const y0 = me.yaw, p0 = me.pitch, t0 = performance.now(), n = miage.n = (miage.n || 0) + 1, dy = wrapA(yaw - y0);
+  if (RM) { me.pitch = pitch; return; }
+  const s = () => { if (n !== miage.n || dragging) return; const t = Math.min(1, (performance.now() - t0) / (sec * 1000)), k = 1 - (1 - t) ** 3; me.yaw = y0 + dy * k; me.pitch = p0 + (pitch - p0) * k; if (t < 1) requestAnimationFrame(s); }; requestAnimationFrame(s);
+}
+let SOTO = 0;   // 「外で会うなら」：1＝窓の見える所へ下がっている、2＝見上げている
+let KO = null;   // いま鳴っている景の音
+function keiOtoYame(sec = .5) { if (!KO) return; const k = KO; KO = null; k.g.gain.setTargetAtTime(0, AUD.ctx.currentTime, sec); setTimeout(() => { k.a.pause(); k.g.disconnect(); }, sec * 5000 + 200); AUD.setDuck(1); }
+function keiOto(k) {   // 景の音（借りた録音）を、窓の外から聞こえるくらいに。音を切っていれば鳴らない（master が 0）
+  keiOtoYame(); const c = AUD.ctx; if (!k.snd?.f || !c || AUD.muted) return;
+  const a = new Audio(k.snd.f), g = c.createGain(); g.gain.value = 0; c.createMediaElementSource(a).connect(g); g.connect(AUD.master); a.loop = true; a.play().catch(() => {}); g.gain.setTargetAtTime(.62, c.currentTime, .3); AUD.setDuck(.15); KO = { a, g };
+}
+function sotoMiru(b, sl) {
+  const k = b.k, nar = innerWidth / innerHeight < .8, UP = new THREE.Vector3(0, 1, 0), oku = (x, z) => new THREE.Vector3(x, 0, z).applyAxisAngle(UP, b.facing).add(b.center);
+  if (tour.on && !tour.susp) suspendTour(); intro.tok++; if (!$("panel").hidden) closePanel(); clearTimeout(outAsk.wait); outAsk.wait = 0; HOLO.foldRoom?.();
+  let v = null, z = 6.2; for (; z > 2.5 && !v; z -= .4) { const q = oku(0, z); if (walkable(q.x, q.z, .7)) v = q; } if (!v) { v = new THREE.Vector3(me.pos.x, 0, me.pos.z); z = 3; } else z += .4;
+  const m = oku(0, 0), miyo = Math.atan2(5.0 - EYE, z) - (nar ? .235 : .205), inv = me.pos.x - b.center.x, sx = (inv * Math.cos(b.facing) - (me.pos.z - b.center.z) * Math.sin(b.facing)) > .3 ? 1 : -1;
+  seen.bays.add(b); hanasi = null; keiIma = b; A.point = 0; A.yoke = null; { const s = nar ? .60 : 1.12, m_ = nar ? 2.45 : 2.25; A.goal = oku(nar ? sx * -s : aoiSideFor(z, sx * -s, z - m_), z - m_); } A.look = Object.assign(m.clone(), { miy: 5.0 });
+  // はじめに、碧といっしょに見上げる。着いたら灯を少し落とし、絵と窓が一枚に入る所へ、ゆっくり寄る
+  const muki = Math.atan2(-(m.x - v.x), -(m.z - v.z)), mado = Math.atan2(5.0 - EYE, z);
+  const tuki = KS.tuki(k, oku(nar ? .22 : .34, 0).setY(5.22).sub(v.clone().setY(EYE)).normalize());   // 月の部屋：窓の右上に、その名の月
+  const yoru = nar ? mado - .165 : tuki ? mado - .06 : mado - .29;   // PC：絵の上から窓の上まで（月は小さいので、窓へ寄る）
+  goTo(v, m, () => { if (talkKind !== "soto") return; SOTO = 2; KS.kurasu(.55); YORI.to = tuki ? (nar ? 2.6 : 3.9) : 1; if (RM) me.pitch = yoru; else mieta(muki, yoru, 3.2); }); me.userLook = true; mieta(muki, miyo, 2.0);
+  const t = k.invite.replace(/⚠\uFE0F?\s*/g, ""); DAMARI.add(t); keiOto(k);
+  talk([t], [["絵の前へもどる", () => approach(b, sl || b.slots[0]), true], ["札をひらく", () => openPanel(k, (sl || b.slots[0])?.w)], ["自由に歩く", () => { keiIma = null; A.goal = null; A.look = null; freeTalk(T.idle.free); }]]).then(ok => keiOtoYame(ok ? 1.4 : .3));
+  talkKind = "soto"; SOTO = SOTO || 1; talkAt = { i: b.r.i, j: k.j };
 }
 // 円堂の光は、見ている人の時刻で少し変わる（朝は白く、昼は明るく、夕方は金色）。2026-12-25：夜にひらいても、館の中は昼のやわらかい光のまま
 const HOUR_LIGHT = (() => {
@@ -809,7 +887,7 @@ function setTalking(on) {
   else SP.foldT = setTimeout(() => {
     if (OTO || $("guide").classList.contains("talking") || SP.paused || (tour.on && !tour.susp) || document.body.classList.contains("reading-aloud") || $("guide").classList.contains("folded")) return;
     fold(true); SP.autoFolded = true;
-  }, 4200);
+  }, talkKind === "soto" ? 12000 : 4200);   // 外への問いは、空を見ながら読めるように長めに残す
 }
 // 2026-10-25 碧の自然さ（採点「案内の始めの手の動きが硬い」）：話しはじめに、前で重ねた両手が組んだまま胸の前へ上がっていた／両腕を左右対称に開く身ぶりが操り人形に見えた
 //   → 左右対称の形の身ぶり（大きい・丸い・長い・平ら）は片手で手のひらを上に差し出す形に置きかえ、身ぶりの語がない 2.2 秒以上の行は二行に一度、句の頭の少しあとで片手を差し出す（重ねた手がほどけてから話す）
@@ -822,6 +900,7 @@ function aoiGestures(text, kana, dur) {
 // 2026-11-21：外へ目を向ける問いの字幕のあいだ（と言い終えて少しのあいだ）は、選ぶ札を薄くして余韻を残す（押せば押せる）
 const ASKS = new Set(["ここを出たら、空か足もとに、絵と同じ色を一つ探してみてください。", "いま見た絵の色は、外のどこにありそう？　帰り道で探してみて。", "この館を出たら、いちばん近くにいる生き物を一つ探してみて。"]);
 // 2026-12-25 長い字幕は、文の切れ目で分けて、声の進みに合わせて出す（スマホで四行をこえる文が 200 あまりあった）。声と記録は、もとの一文のまま
+const DAMARI = new Set();   // 碧がだまって外を見ているあいだの字幕
 const JI = { p: null, i: 0 };
 const omosa = t => { let w = 0; for (const c of t) w += /[一-龠々]/.test(c) ? 1.8 : /[。？！]/.test(c) ? 3.4 : c === "、" ? 1.7 : /[「」『』《》（）()\s]/.test(c) ? .2 : /[0-9０-９]/.test(c) ? 1.9 : /[A-Za-z]/.test(c) ? .7 : 1; return w; };   // 声の長さのめやす
 function wakeru(t) {
@@ -843,7 +922,7 @@ function speakLine(text) {
     const v = (window.VOICE || {})[text];
     const done = () => { if (ASKS.has(text)) speakLine.qt = setTimeout(() => $("guide").classList.remove("asking"), 3200); clearTimeout(SP.timer); SP.timer = null; SP.resolve = null; SP.playing = false; setTalking(false); AUD.setDuck(1); AM?.stopSpeaking(); res(); };
     // 口・身ぶり・視線（AoiMotion）：声の再生位置に合わせる。声を切っているときは字幕の長さで
-    if (AM) { const el = AUD.voice; AM.speak(v && voiceOn() ? { kana: v.kana, dur: v.dur, clock: () => el.currentTime, level: () => clamp(AUD.level() * 7, 0, 1), gesture: aoiGestures(text, v.kana, v.dur) } : { text, dur: est(text) / 1000, gesture: aoiGestures(text, "", est(text) / 1000) }); }
+    if (AM && !DAMARI.has(text)) { const el = AUD.voice; AM.speak(v && voiceOn() ? { kana: v.kana, dur: v.dur, clock: () => el.currentTime, level: () => clamp(AUD.level() * 7, 0, 1), gesture: aoiGestures(text, v.kana, v.dur) } : { text, dur: est(text) / 1000, gesture: aoiGestures(text, "", est(text) / 1000) }); }
     SP.resolve = done;
     const timed = ms => { SP.rest = ms; SP.t0 = performance.now(); if (!SP.paused) SP.timer = setTimeout(done, ms); };
     if (v && voiceOn()) {
@@ -887,7 +966,8 @@ const me = { pos: new THREE.Vector3(0, EYE, 8.5), yaw: 0, pitch: -.02, path: [],
 const keys = new Set();
 // 2026-10-26 375 の採点 P2「字幕が碧の体に重なる」：狭い画面では、下の字幕の高さのぶん絵の中心を上へずらす（見える範囲は同じ・押す判定も同じ投影で合う）
 let _vOff = -1, _hOff = 0;
-function setFov() { const a = innerWidth / innerHeight; camera.fov = a < .8 ? 72 : a < 1.2 ? 66 : 58; camera.aspect = a;
+const YORI = { k: 0, to: 0 };   // 窓へ寄る度合い（「外で会うなら」のあいだだけ 1 へ）
+function setFov() { const a = innerWidth / innerHeight; camera.fov = a < .8 ? 72 - 12 * YORI.k : a < 1.2 ? 66 - 10 * YORI.k : 58 - 8 * YORI.k; camera.aspect = a;
   const g = document.getElementById("guide"), gh = innerWidth <= 760 && g && !g.hidden && !g.classList.contains("folded") ? Math.min(innerHeight * .2, g.getBoundingClientRect().height + 12) : 0, k = Math.round(gh * .8);
   _vOff = k; if (k > 0 || _hOff) camera.setViewOffset(innerWidth, innerHeight + k, _hOff, k, innerWidth, innerHeight); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }
 // 2026-12-25 PC で札をひらいているあいだは、札の幅の半分だけ景色を左へ寄せる（絵の右半分が札に隠れていた）。押す判定も同じ投影で合う
@@ -1156,14 +1236,20 @@ function approach(bay, sl, then) {
   if (Math.hypot(me.pos.x - v.x, me.pos.z - v.z) < 1.2) { me.yaw += wrapA(Math.atan2(-(look.x - me.pos.x), -(look.z - me.pos.z)) - me.yaw); openPanel(bay.k, sl?.w); then?.(); return; }
   if (eNoHanasi() && hanasi.k !== bay.k) hanasiYame(null);   // ほかの絵へ歩き出したら、前の絵の話はやめる
   A.goal = new THREE.Vector3(aoiSideFor(Math.hypot(v.x - bay.center.x, v.z - bay.center.z), (sl?.x || 0) < -1 ? 1.1 : -1.25, 1.45), 0, 1.45).applyAxisAngle(new THREE.Vector3(0, 1, 0), bay.facing).add(bay.center);
-  A.look = look.clone(); A.point = 1;
+  A.look = look.clone(); A.point = 1; A.yoke = { look: A.look, t: 0, p: tonari(v, look, A.goal) };
   goTo(v, look, () => {
     if (then) { openPanel(bay.k, sl?.w); then(); return; }
     const line = T.work[workKey(bay, sl.w)];
-    const acts = [["札をひらく", () => openPanel(bay.k, sl.w), true], ...(tour.susp ? [["案内の続きへ", resumeTour]] : []), ["自由に歩く", () => { A.goal = null; A.look = null; A.point = 0; freeTalk(T.idle.free); }]];
-    const rel = bindCreatures(roomCreatures(bay.r.slug, bay.k.id, sl.w.f));
+    const acts = [["札をひらく", () => openPanel(bay.k, sl.w), true], ...sotoAct(bay, sl), ...(tour.susp ? [["案内の続きへ", resumeTour]] : []), ["自由に歩く", () => { A.goal = null; A.look = null; A.point = 0; freeTalk(T.idle.free); }]];
+    const rel = bindCreatures(roomCreatures(bay.r.slug, bay.k.id, sl.w.f)); keiIma = null;   // ここからは、この絵のボタン（前の景のものに、話の切れ目で替わらないように）
     talk(line ? [line, T.idle.twice] : [T.idle.twice], acts).then(rel); talkKind = "work"; talkAt = { i: bay.r.i, j: bay.k.j }; hanasi = { k: bay.k, x: v.x, z: v.z, t: 0 }; miage(.155);
   });
+}
+// 2026-12-25 絵を指して見せたあと、碧は見る人のとなりへ下がり、いっしょに絵を見る（絵の前をあける）
+function tonari(v, look, g) {
+  const fx = look.x - v.x, fz = look.z - v.z, l = Math.hypot(fx, fz) || 1, ux = fx / l, uz = fz / l, s0 = (g.x - v.x) * -uz + (g.z - v.z) * ux >= 0 ? 1 : -1;
+  for (const s of [s0, -s0]) for (const [y, m] of [[1.15, .1], [1.05, -.25], [1.0, -.6]]) { const x = v.x - uz * s * y + ux * m, z = v.z + ux * s * y + uz * m; if (walkable(x, z, 1.3)) return new THREE.Vector3(x, 0, z); }
+  return null;
 }
 // 2026-12-25 絵の前に着いたら、景の題と絵が画面のまん中に入る高さまで、そっと見上げる
 function miage(p) {
@@ -1205,7 +1291,7 @@ const AOI3 = new URLSearchParams(location.search).get("aoi") !== "1"; let A3 = n
 const A = { pos: null, vel: new THREE.Vector3(), yaw: 0, sp: 0, k: 0, ph: 0, tk: 0, ws: 3, wsTo: .5, wsv: 0, tl: 14, tlT: null, tlS: 1, blink: 2, bt: -1, hip0: null, goal: null, look: null, point: 0, talkT: 0, springs: null, mouth: 0 };
 async function loadAoi3() {   // 行き先・話す中身・館の道すじはそのまま。体・顔・服・歩き方は、碧の部品が動かす
   try {
-    const { aoiHasi } = await import("./aoi_hasi.js?v=20261225b"), h = aoiHasi({ renderer, camera, groundY }); A3 = h; A.hold = true;
+    const { aoiHasi } = await import("./aoi_hasi.js?v=20261225c"), h = aoiHasi({ renderer, camera, groundY }); A3 = h; A.hold = true;
     aoi = new THREE.Group(); aoi.visible = false; const hit = new THREE.Mesh(new THREE.CapsuleGeometry(.24, 1.1, 3, 8), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = .82; aoi.add(hit);   // 押したことを受けとるための、見えない形
     await h.ready; AM = h.M; A.head = { getWorldPosition: v => v.copy(h.atama() || A.pos) }; aoiJump(); scene.remove(faceStub); scene.add(aoi); A.hold = false; A.fade = 1; window.__aoi = { aoi, A, h }; return true;
   } catch (e) { console.info("立体の碧を、前の碧に替えます：", e?.message ?? e); A3 = null; AM = null; aoi = null; renderer.resetState(); return false; }
@@ -1214,11 +1300,11 @@ function a3Tick(dt, wt, watching, lookWork) {   // 見る先・手をひらい�
   const live = !RM, P = AM.pos, tomaru = !!(live && wt && !wt.ret && CR_PERCH.has(wt.style) && (wt.ph === 2 || wt.ph === 3 || wt.landed));
   aoi.position.set(P.x, groundY(P.x, P.z), P.z);
   if (tomaru !== !!A.tomari) { A.tomari = tomaru; if (tomaru) A3.tomaru(() => EX?.watch?.()?.pos, 3.2); else A3.tomaru(null); }
-  if (!tomaru) { if (lookWork) A3.miru(_amLook.set(A.look.x, 1.5 + groundY(A.look.x, A.look.z), A.look.z), .5); else if (watching) A3.miru(_amLook.copy(wt.pos), .5); }
+  if (!tomaru) { if (lookWork) A3.miru(_amLook.set(A.look.x, (A.look.miy || 1.5) + groundY(A.look.x, A.look.z), A.look.z), .5); else if (watching) A3.miru(_amLook.copy(wt.pos), .5); }
   if (A.talkT < .4) A._pted = false;
   if (live && !tomaru && A.look && A.point && A.talkT > .5 && !A._pted) { A._pted = true; A3.sasu(new THREE.Vector3(A.look.x, 1.4 + groundY(A.look.x, A.look.z), A.look.z)); }
   A.emiT = (A.emiT || 0) - dt; if (!tomaru) { if (A.gig != null && A.gig < dt * 1.5) { A3.emi(1, 1.6); A.emiT = 1.1; } else if (A.emiT <= 0 && (A.joy || 0) > .35 && !SP.playing) { A3.emi(.45 + .4 * (A.land || 0), 1.7); A.emiT = 1.2; } }   // 笑みは一度頼めば続く（毎こま頼むと、口もとの左右のずれが毎こま変わって、ふるえた・2026-12-25）
-  const reg = region(P.x, P.z), i = reg.kind === "room" ? reg.i : reg.kind === "library" && H.B.st.tex.es ? -2 : -1; _amLook.set(me.pos.x - P.x, .15, me.pos.z - P.z).normalize(); A3.hikari(H.akari(i, _amLook), dt);
+  const reg = region(P.x, P.z), i = reg.kind === "room" ? reg.i : reg.kind === "library" && H.B.st.tex.es ? -2 : -1; _amLook.set(me.pos.x - P.x, .15, me.pos.z - P.z).normalize(); const E = H.akari(i, _amLook); A3.hikari(E, dt); H.B.com.uAoE.value.fromArray(E);
 }
 async function loadAoi() {
   if (AOI3 && await loadAoi3()) return;
@@ -1310,6 +1396,7 @@ function aoiTick(dt) {
   const w = A.goal ? 4.2 : 3.4, n = Math.max(1, Math.ceil(dt / .02)), h = dt / n, vmax = 1.35;   // 2026-10-14 本人「碧の歩き方がおかしい」：毎秒 2.6 m では歩きの脚が届かず（足と目標のずれ最大 82 cm）、すべって腰が沈み、髪が逆立っていた → 歩行の上限を毎秒 1.35 m に設定（遅れたら、止まったときに追いつく）
   // 進めないことの見張り
   const dGoal = Math.hypot(goal.x - A.pos.x, goal.z - A.pos.z);
+  if (A.yoke) { const y = A.yoke; if (!A.goal || A.look !== y.look) A.yoke = null; else if (!me.path.length && ((y.t += dt * (dGoal < .6 ? 1 : .35)) > 3)) { if (y.p) { A.goal = y.p; A.point = 0; } A.yoke = null; } }   // 指して見せたら、となりへ
   if (!A.lastP) A.lastP = A.pos.clone();
   A.stuckT = (A.stuckT || 0) + dt;
   if (A.stuckT > 1.5) {
@@ -1639,10 +1726,10 @@ function openPanel(k, w) {
   const layers = (k.layers || []).map(([a, b]) => `<details><summary>${esc(a)}</summary><p>${esc(b)}</p></details>`).join("");
   $("panel").innerHTML = `<div class="ph"><div class="no">${esc(r.name)}　${esc(k.no || "")}</div><h2>${esc(k.name)}</h2><div class="yomi">${esc(k.yomi)}　${esc(k.en)}</div>
     <button class="ico x" id="panelX" aria-label="札を閉じる">✕</button></div>
-    <div class="pb">${workHTML(w, k)}${hitoHTML(k)}
+    <div class="pb">${workHTML(w, k)}${k.invite ? `<section class="sotode"><h3>外で会うなら</h3><p>${esc(k.invite)}</p></section>` : ""}${hitoHTML(k)}
     <h3>この景の作品（${k.works.length}）</h3><div class="thumbs">${thumbs}</div>
     <h3>景のはなし</h3><p>${esc(k.lead)}</p>${layers}
-    ${k.invite ? `<h3>やってみる</h3><p>${esc(k.invite)}</p>` : ""}${snd}
+    ${snd}
     <h3>森羅百景で読む</h3><p><a href="${esc(r.page)}#kei=${esc(k.id)}" target="_blank" rel="noopener">${esc(r.name)}の「${esc(k.name)}」をひらく</a></p></div>`;
   $("panel").hidden = false; $("panel").scrollTop = 0; document.body.classList.add("panel-open");
   $("panelX").onclick = closePanel;
@@ -1913,7 +2000,7 @@ function tick() {
   const dt = Math.min(.05, clock.getDelta()); tt += dt;
   if (mode === "walk") { moveTick(dt); }
   else { me.yaw = 0; camera.position.copy(me.pos);   /* 用意ができるまでは、最初の一枚と同じ向きで待つ（揺らすと、入れかわりでずれた・2026-12-25） */  camera.rotation.set(me.pitch, me.yaw, 0, "YXZ"); }
-  yokeTick(dt); aoiTick(dt); atmoTick(dt); partTick(dt, tt);
+  yokeTick(dt); aoiTick(dt); atmoTick(dt); keisoraTick(dt); partTick(dt, tt);
   LIBW.tick(dt, tt, -1);
   if (marker.material.opacity > 0) marker.material.opacity = Math.max(0, marker.material.opacity - dt * .9);
   exploreTick(dt); stepTick(dt); syncListener();
@@ -1926,7 +2013,7 @@ function tick() {
       if (space === "library" && mode === "walk" && woke && !reader.isOpen && !(tour.on && !tour.susp)) talk(T.library, libActs()); }
     streamBays(); updWhere(); setZone(zoneOf()); if (mode === "walk" && !me.path.length && space === "museum" && region(me.pos.x, me.pos.z).kind === "room") store.set("smm-at", [+me.pos.x.toFixed(2), +me.pos.z.toFixed(2), +me.yaw.toFixed(3)]); }
   if (mode === "walk") { mapAcc += dt; if (mapAcc > .2) { mapAcc = 0; drawMini(); } }
-  if (warmed && !document.hidden && ($("reader").hidden || (frames++ % 4 === 0))) { H.tick(dt, RM ? 0 : tt, camera); mieruDake(); if (A3?.kumi) renderer.resetState(); renderer.render(scene, camera); if (A3 && AM && aoi?.visible) A3.draw(dt, { x: A.pos.x, z: A.pos.z, face: A.fy }); frames++; }   // 本をひらいているあいだも、うしろの部屋は描く（間引いて）
+  if (warmed && !document.hidden && ($("reader").hidden || (frames++ % 4 === 0))) { H.tick(dt, RM ? 0 : tt, camera); mieruDake(); if (A3?.kumi) renderer.resetState(); renderer.render(scene, camera); const deru = A3 && AM && aoi?.visible && A3.draw(dt, { x: A.pos.x, z: A.pos.z, face: A.fy }); H.B.com.uAo.value.set(A.pos?.x ?? 0, A.pos?.z ?? 0, deru ? A3.AO.s.al : 0, 0); frames++; }   // 本をひらいているあいだも、うしろの部屋は描く（間引いて）
 }
 function prog(p) { $("prog").querySelector("i").style.width = Math.round(p) + "%"; window.MLLoader?.progress(p / 100); }   // mitsulab 共通の読み込み画面（loader/・2026-10-09）
 

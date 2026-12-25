@@ -1,7 +1,7 @@
 // 書架の間（写実）：書架にならぶ本・見せて並べる表紙・机の上のひらいた本・題の札。
 // 建物（書架・机・はしご・灯り・床・天井）と、本が受ける光は building.js（部品 syoka）。光は、棚の一段ごとに計算した画から引く。
 import * as T from 'three';
-import { KYOTU, UTURI } from './building.js?v=20261225a';
+import { KYOTU, UTURI } from './building.js?v=20261225c';
 const { PI, cos, sin, abs, min, max, floor, round } = Math, MIN = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif';
 
 // 背の題：実在する本の名だけ

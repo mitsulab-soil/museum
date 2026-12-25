@@ -110,7 +110,7 @@ export function createHolo(o) {
   const card = new THREE.Group(); card.visible = false; camera.add(card);
   let cardT = 0, cardPos = null, cardRoom = -1, cardP = 1;
   // 札の置き場所と大きさ（画面の画素で決める。スマホで下の字幕のぶん絵をずらしているときも、同じ所に出る）
-  function cardOku(k = 1, y = 0) { const v = camera.view?.enabled ? camera.view : null, H_ = v ? v.fullHeight : innerHeight, p = 2 * 1.7 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / H_; card.scale.setScalar(p / cardP); card.position.set(0, (H_ / 2 - (v ? v.offsetY : 0) - (camera.aspect < .8 ? 96 : 104) - (1 - k) * -14) * p + y, -1.7); }
+  function cardOku(k = 1, y = 0) { const v = camera.view?.enabled ? camera.view : null, H_ = v ? v.fullHeight : innerHeight, p = 2 * 1.7 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / H_; card.scale.setScalar(p / cardP); card.position.set(0, (H_ / 2 - (v ? v.offsetY : 0) - (camera.aspect < .8 ? 80 : 104) - (1 - k) * -14) * p + y, -1.7); }
   function showRoom(i, me) {
     for (const c of [...card.children]) { card.remove(c); c.traverse(m => { m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose?.(); const k = pickables.indexOf(m); if (k >= 0) pickables.splice(k, 1); }); }
     const r = rooms[i]; cardRoom = i;

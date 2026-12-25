@@ -31,23 +31,25 @@ function irisEye(parent, s, pos, r, iris, o = {}) {
 
 // ================================================================ 小鳥の翼（羽一枚ずつ。胡蝶の夢のシジュウカラの組み方を、種ごとの長さで）
 //   W：{ k（全体の大きさ）, SH（肩の位置）, prim（初列風切の長さの倍率）, sec（次列）, texs（風切・三列・大雨覆・小雨覆の絵）, nP（初列の枚数＝10、いちばん外は小さい） }
+// 2026-12-25 羽一枚ごとの、軸から両わきへの丸み（面の向きだけ。板が重なったようには見せず、一枚ずつに光と影がつく）
+const marumi = (fg, k = .5) => { const u = fg.attributes.uv, n = new Float32Array(u.count * 2); for (let i = 0; i < u.count; i++) { const q = (u.getX(i) - .5) * 2, t = k * (q + .35 * Math.sign(q) * Math.max(0, 1 - Math.abs(q) * 5)), l = Math.hypot(t, 1); n[i * 2] = t / l; n[i * 2 + 1] = 1 / l; } return n; };
 function buildWings(body, W) {
   const k = W.k, pK = W.prim ?? 1, sK = W.sec ?? 1, F = [];
   for (let i = 0; i < 3; i++) F.push({ seg: 0, x: (.05 + i * .045) * k, a0: .12 - i * .05, aF: -1.15, len: .2 * k * sK, wid: .07 * k, layer: .006 * k, m: 1 });                                    // 三列風切
   for (let i = 0; i < 9; i++) F.push({ seg: 1, x: i * .018 * k, a0: -.05 - i * .03, aF: 1.35, len: .25 * k * sK, wid: .065 * k, layer: (.004 - i * .0002) * k, m: 0 });                         // 次列風切 9
-  for (let i = 0; i < 10; i++) { const tiny = i === 9; F.push({ seg: 2, x: i * .0055 * k, a0: -.4 - i * .12 * (W.spread ?? 1), aF: -1.45 + i * .01, len: (tiny ? .09 : (.25 + .12 * Math.sin(Math.min(1, i / 7) * Math.PI / 2)) * pK) * k, wid: .06 * k * (W.pw ?? 1), asym: .3, layer: -.002 * i * k, m: 0 }); }   // 初列風切 10（いちばん外は小さい）
+  for (let i = 0; i < 10; i++) { const tiny = i === 9; F.push({ seg: 2, x: i * .0055 * k, a0: -.4 - i * .12 * (W.spread ?? 1), aF: -1.45 + i * .01, len: (tiny ? .09 : (W.saki ? .15 + .22 * (i / 8) ** 1.1 : .25 + .12 * Math.sin(Math.min(1, i / 7) * Math.PI / 2)) * pK) * k, wid: .06 * k * (W.pw ?? 1), asym: .3, layer: -.002 * i * k, m: 0 }); }   // 初列風切 10（いちばん外は小さい）
   for (let i = 0; i < 9; i++) F.push({ seg: 1, x: i * .018 * k, a0: -.05 - i * .03, aF: 1.35, len: .11 * k * sK, wid: .06 * k, layer: (.012 + i * .0009) * k, m: 2 });                         // 大雨覆
   for (let i = 0; i < 5; i++) F.push({ seg: 2, x: i * .008 * k, a0: -.5 - i * .2, aF: -1.45, len: .1 * k, wid: .05 * k, layer: (.01 + i * .0009) * k, m: 1 });                                    // 初列雨覆
   for (let i = 0; i < 6; i++) F.push({ seg: 0, x: (.01 + i * .024) * k, a0: -.2 - i * .03, aF: -1.1, len: .11 * k, wid: .055 * k, layer: (.02 + i * .0009) * k, m: 3 });                         // 小・中雨覆
   for (let i = 0; i < 7; i++) F.push({ seg: 1, x: (.005 + i * .02) * k, a0: -.15 - i * .03, aF: 1.32, len: .085 * k, wid: .05 * k, layer: (.026 + i * .0009) * k, m: 3 });
   const wingMats = W.texs.map((tx, m) => { const wm = mk(M, 0xffffff, { map: tx, side: T.DoubleSide, rough: W.rough ?? .8, phys: W.phys }); if (m >= 2) { wm.polygonOffset = true; wm.polygonOffsetFactor = -(m - 1); wm.polygonOffsetUnits = -(m - 1) * 2; } return wm; });
   function wingMesh(side) {
-    const geos = [], base = [];
-    for (const f of F) { const fg = featherGeo(f.len, f.wid, f.asym || 0); base.push(Float32Array.from(fg.attributes.position.array)); geos.push(fg); }
+    const geos = [], base = [], muki = [];
+    for (const f of F) { const fg = featherGeo(f.len, f.wid, f.asym || 0); base.push(Float32Array.from(fg.attributes.position.array)); muki.push(marumi(fg)); geos.push(fg); }
     const groups = [0, 1, 2, 3].map(m => F.map((f, i) => [f, i]).filter(([f]) => f.m === m)), ordered = groups.flat();
     const geo = mergeG(ordered.map(([, i]) => geos[i]));
     { const gs = geo.groups.slice(); geo.clearGroups(); let gi = 0; for (let m = 0; m < 4; m++) { let start = null, count = 0; for (let q = 0; q < groups[m].length; q++, gi++) { if (start == null) start = gs[gi].start; count += gs[gi].count; } if (count) geo.addGroup(start, count, m); } }
-    const mesh = new T.Mesh(geo, wingMats); mesh.wd = { side, F: ordered.map(([f, i]) => ({ f, b: base[i] })) }; mesh.frustumCulled = false; return mesh;
+    const mesh = new T.Mesh(geo, wingMats); mesh.wd = { side, F: ordered.map(([f, i]) => ({ f, b: base[i], n: muki[i] })) }; mesh.frustumCulled = false; return mesh;
   }
   // 2026-12-25 翼の前縁：腕（上腕・前腕・手）の厚み。羽だけだと、正面から見たとき薄い板が何枚も重なって見えた
   const UN = 14, UR = 8, udeM = mk(M, W.ude ?? 0x6a5038, { rough: .9 }), udeG = () => { const g = new T.BufferGeometry(), n = (UN + 1) * (UR + 1), I = []; g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(n * 3), 3)); for (let i = 0; i < UN; i++) for (let j = 0; j < UR; j++) { const a = i * (UR + 1) + j, b = a + UR + 1; I.push(a, b, a + 1, b, b + 1, a + 1); } g.setIndex(I); return g; };
@@ -58,13 +60,13 @@ function buildWings(body, W) {
     const a1 = lerp(-.05 + sweepK, 1.25, fold), a2 = lerp(.05, -2.7, fold), a3 = lerp(-.02, 2.9, fold);
     const E = [LH * Math.cos(a1), -LH * Math.sin(a1)], W2 = [E[0] + LF * Math.cos(a1 + a2), E[1] - LF * Math.sin(a1 + a2)];
     const ce = Math.cos(elev), se = Math.sin(elev), nx = -se, ny = ce, sx0 = SH[0] - (W.yori ?? .05) * k * fold * fold, sy0 = SH[1] + (W.age ?? .02) * k * fold * fold; let q2 = 0;   // たたむと、翼は体に寄る
-    for (const { f, b } of mesh.wd.F) {   // wd：館が mesh.userData を書きかえるので、羽の並びは別の名前に置く
+    for (const { f, b, n } of mesh.wd.F) {   // wd：館が mesh.userData を書きかえるので、羽の並びは別の名前に置く
       const segA = f.seg === 0 ? a1 : f.seg === 1 ? a1 + a2 : a1 + a2 + a3, root = f.seg === 0 ? [0, 0] : f.seg === 1 ? E : W2;
       const rx = root[0] + f.x * Math.cos(segA), rz = root[1] - f.x * Math.sin(segA), ang = segA + lerp(f.a0, f.aF, fold), ca = Math.cos(ang), sa = Math.sin(ang);
       for (let q = 0; q < b.length; q += 3, q2++) {
         const fx = b[q], fy = b[q + 1] + f.layer + fold * (f.layer * 1.5), fz = b[q + 2];
         const lx = rx + fx * ca + fz * sa, lz = rz - fx * sa + fz * ca, wx = lx * ce - fy * se, wy = lx * se + fy * ce;
-        P.setXYZ(q2, s * (sx0 + wx), sy0 + wy, SH[2] + lz); N.setXYZ(q2, nx, s * ny, 0);
+        P.setXYZ(q2, s * (sx0 + wx), sy0 + wy, SH[2] + lz); { const e = q / 3 * 2, n0 = n[e] * ca, n1 = n[e + 1]; N.setXYZ(q2, n0 * ce - n1 * se, s * (n0 * se + n1 * ce), -s * n[e] * sa); }
       }
     }
     P.needsUpdate = true; N.needsUpdate = true;
@@ -85,6 +87,7 @@ function buildTail(body, o) {
   const geos = [];
   for (let i = 0; i < o.n; i++) {
     const u = i / (o.n - 1) - .5, au = Math.abs(u) * 2, len = o.len * (1 + (o.fork || 0) * au ** 3 - (o.round || 0) * au * au), fg = featherGeo(len, o.wid, 0);
+    { const m = marumi(fg), N = fg.attributes.normal; for (let v = 0; v < N.count; v++) N.setXYZ(v, m[v * 2], m[v * 2 + 1], 0); }
     fg.rotateY(-u * (o.spread ?? .5)); fg.translate(u * o.wid * .9, -.004 + au * -.006, o.z - .002 * au);
     const n = fg.attributes.position.count, cA = new Float32Array(n * 3), P = fg.attributes.position;
     for (let v = 0; v < n; v++) { const z = (o.z - P.getZ(v)) / len; let c = new T.Color(o.col(au, z)); if (o.spot && au > .1 && au < .9 && z > .55 && z < .75 && Math.abs(P.getX(v) - u * o.wid * .9) < o.wid * .3) c = new T.Color(0xf2efe8); cA.set([c.r, c.g, c.b], v * 3); }
@@ -137,7 +140,7 @@ const SMALL = {
     eye: { y: .092, z: .287, r: .0125 },
     legs: { col: 0x2e2a28, len: .55 },
     tail: { n: 12, len: .28, wid: .045, fork: 1.5, spread: .7, spot: true, col: (au, z) => 0x1a2034, tex: () => featherTex('mu_swTail', '#7f88a0', '#a6aec2', null), phys: { clearcoat: .6, clearcoatRoughness: .3 } },
-    wing: { ude: 0x1a2342, k: 1.0, SH: [.064, .068, .13], prim: 1.75, sec: .8, pw: .85, spread: .55, texs: () => [featherTex('mu_swWf', '#1e2438', '#3a4462', null), featherTex('mu_swWt', '#1a2034', '#344060', null), featherTex('mu_swWc', '#1c2440', '#36446a', null), featherTex('mu_swWl', '#1a2240', '#2e3c66', null)], phys: { clearcoat: .7, clearcoatRoughness: .3, sheen: .5, sheenColor: 0x3050a0 } },
+    wing: { ude: 0x1a2342, k: 1.0, SH: [.064, .068, .13], saki: true, prim: 1.75, sec: .8, pw: .85, spread: .55, texs: () => [featherTex('mu_swWf', '#1e2438', '#3a4462', null), featherTex('mu_swWt', '#1a2034', '#344060', null), featherTex('mu_swWc', '#1c2440', '#36446a', null), featherTex('mu_swWl', '#1a2240', '#2e3c66', null)], phys: { clearcoat: .7, clearcoatRoughness: .3, sheen: .5, sheenColor: 0x3050a0 } },
     fly: { hz: 7, beats: 3, pause: 3, glide: true },   // はばたきと滑空をまぜる（Park ら 2001）
   },
   warbler: {   // ウグイス：背は褐色がかったオリーブ、淡い眉斑、目を通る暗い線、下面は灰白色でわきは淡い褐色。尾はやや長く、先が丸い。くちばしは細い
@@ -200,7 +203,7 @@ function makeSmallBird(kind) {
   //   とまる：頭はすばやく向きを変えては止める（見回す）・尾をときどき上へはね上げる・胸がふくらんでは戻る（息）・ときどき翼を小さくふるわせる・まれに羽をふくらませて身ぶるい
   //   飛ぶ：スズメは数回はばたいて翼をたたむ（波形）、ツバメは長い翼ではばたきと滑空、ウグイスは短く速いはばたき
   //   抜け出る：翼をひろげて一度大きく打ち下ろし、体を起こしてから飛ぶ
-  let lastFold = -1;
+  let lastFold = -1, fo = 0, tMae = 0;   // fo＝羽のたたみぐあい（とまる・飛び立つときに、なめらかに移る）
   const perch = (t, look) => {
     const tt = t + sp.eye.r * 999, kk = Math.floor(tt / .7), sw = kk * .7 + hash1(kk + .5) * .5;
     const tgt = j => [(hash1(j * 3.1) - .5) * 1.4, (hash1(j * 7.7) - .5) * .45 - .05], a = tgt(kk), b = tgt(kk - 1), u = sstep(sw, sw + .08, tt);
@@ -209,20 +212,22 @@ function makeSmallBird(kind) {
     legs.visible = true; legs.rotation.x = 0; body.rotation.set(0, 0, Math.sin(t * 34) * .06 * ruffle); body.position.y = 0;
     const br = 1 + .018 * Math.sin(tt * TAU * 1.1) + .09 * ruffle; body.scale.set(br, br, 1 + .03 * ruffle);
     tailPiv.rotation.x = -.1 + .05 * Math.sin(t * 1.7) - .45 * bout(t, 3.3, .35, 1) + (kind === 'warbler' ? -.15 * Math.max(0, Math.sin(t * 2.3)) : 0);
-    const fl = bout(t, 7.5, .5, 2); if (fl > .01 || ruffle > .01 || lastFold !== 0) { for (const w of wings) poseWing(w, -.98 + .3 * fl * Math.abs(Math.sin(t * 40)), 1 - .15 * fl - .08 * ruffle); lastFold = fl > .01 || ruffle > .01 ? 1 : 0; }
+    const fl = bout(t, 7.5, .9, 2); const ta = sstep(0, 1, fo); if (ta < 1 || fl > .01 || ruffle > .01 || lastFold !== 0) { for (const w of wings) poseWing(w, lerp(.5, -.98 + .16 * fl * (.5 - .5 * Math.cos(t * 14)), ta), lerp(.1, 1 - .15 * fl - .08 * ruffle, ta));   // たたみ直す：一、二度、ゆっくり（速くふるわせると、羽の明るい面と暗い面が一こまごとに替わってちらついた・2026-12-25）
+      lastFold = ta < 1 || fl > .01 || ruffle > .01 ? 1 : 0; }
   };
   const fly = (t, st) => {
+    const hiraku = (w, e, f, n) => poseWing(w, lerp(e, -.98, fo), lerp(f, 1, fo), n);
     poseHead(st.look * .4, 0); body.rotation.set(0, 0, 0); body.position.y = 0; body.scale.set(1, 1, 1); legs.visible = false; lastFold = -1;
     const F = sp.fly, cyc = t * F.hz, beat = cyc % (F.beats + F.pause);
     if (beat > F.beats && st.ph !== 0) { const u = sstep(F.beats, F.beats + .3, beat) * (1 - sstep(F.beats + F.pause - .3, F.beats + F.pause, beat));
-      if (F.glide) { for (const w of wings) poseWing(w, .18 + .04 * Math.sin(t * 3), .1 + .25 * u); } else for (const w of wings) poseWing(w, lerp(.3, -.9, u), u);
+      if (F.glide) { for (const w of wings) hiraku(w, .18 + .04 * Math.sin(t * 3), .1 + .25 * u); } else for (const w of wings) hiraku(w, lerp(.3, -.9, u), u);
       tailPiv.rotation.x = .05; return; }
     const p = cyc * TAU, s1 = Math.sin(p), elev = .25 + .85 * s1, fold = .38 * Math.max(0, -Math.cos(p));
-    for (const w of wings) poseWing(w, elev, fold, -.1 * Math.max(0, s1));
+    for (const w of wings) hiraku(w, elev, fold, -.1 * Math.max(0, s1));
     tailPiv.rotation.x = .08 * Math.sin(p + 1); body.position.y = -.012 * s1;
   };
   const update = st => {
-    const t = st.t, look = st.look || 0;
+    const t = st.t, look = st.look || 0, dt = clamp(t - tMae, 0, .1); tMae = t; fo = st.ph === 31 ? Math.min(1, fo + dt / .4) : Math.max(0, fo - dt / .16);
     if (st.ph === 31) { perch(t, look); return; }
     if (st.ph === 0) {   // 抜け出る：翼をひろげ、ゆっくり大きく二度打ち下ろす
       const k = clamp(st.pt / .9, 0, 1), p = k * 2 * TAU; poseHead(0, -.15 * (1 - k)); legs.visible = k < .5; tailPiv.rotation.x = -.2 * (1 - k); body.scale.set(1, 1, 1);

@@ -11,7 +11,7 @@
    表と裏に厚みを持たせ、ふくらみの向きで陰をつける（元の絵の色と筆致はそのまま）。「タッチすると反応する」→ 種に合った反応（飛び上がる・跳ねる・身をひるがえす）。 */
 
 import * as THREE_ from "three";
-import { createCreatures } from "./creatures3d.js?v=20261225a";
+import { createCreatures } from "./creatures3d.js?v=20261225c";
 const CR = createCreatures(THREE_);
 const VS = `uniform float uA, uB, uMode, uWave, uWaveK, uWaveP, uShim, uT, uThick; uniform vec2 uP0, uDir, uTexel; uniform float uLen, uSide; uniform sampler2D uMap;
 varying vec2 vUv; varying float vShade; varying vec3 vN;
@@ -290,15 +290,15 @@ export function createExhibit(o) {
       if (ground) pos.y = pt.bh * pt.sc / 2 + hopY();
       const loops = ground ? 1 : 1.4;
       // 雁はその場で浮いていられない（2026-10-13）：寄り添う段へは行かず、大きな輪を描いて回りつづける
-      if (S.pt * w > loops * Math.PI * 2) { S.ph = perch && hand && !A.none ? 3 : sty === "goose" ? 2 : 5; S.pt = 0; S.nest = S.ang; }
+      if (S.pt * w > loops * Math.PI * 2) { S.ph = perch && hand && !A.none ? (lead ? 3 : 2) : sty === "goose" ? 2 : 5;   /* 手にとまるのは、はじめの一羽だけ。ほかは回りつづける（同じ指に重なった・2026-12-25） */ S.pt = 0; S.nest = S.ang; }
     } else if (S.ph === 3) {   // 差し出した手へ（最後はふわりと速さを落とす）
       pt.sc += (near * .56 - pt.sc) * Math.min(1, dt * 3);   // 手にとまるときは、少し小さく（手の大きさに合わせて。2026-10-13 雀が前腕ほどに見えたので .72→.56）
       const to = hand.clone().add(V(0, lift(pt, st), 0)); const L = steer(to, 1.5, S.pt < 1.2, 4.5);
-      if (L < .05 || S.pt > 3.5) { S.ph = 31; S.pt = 0; S.v.set(0, 0, 0); S.hopT = rnd(1.4, 2.4); if (lead) emit("land", it, pos); }
+      if (L < .12 || S.pt > 3.5) { S.ph = 31; S.pt = 0; S.off = pos.clone().sub(to); S.v.set(0, 0, 0); S.hopT = rnd(1.4, 2.4); if (lead) emit("land", it, pos); }
     } else if (S.ph === 31) {   // 手にとまる（翼をたたむ）。ときどき小さく跳ねて向きを変える・首をかしげる
       let hy = 0; S.hopT -= dt;
       if (S.hopT < 0 && sty !== "butterfly" && sty !== "dragonfly") { const k = Math.min(1, -S.hopT / .26); hy = Math.sin(Math.PI * k) * .035; if (k >= 1) { S.hopT = rnd(1.6, 3.2); S.face = (S.face || 0) + rnd(-.9, .9); } }
-      pos.copy(hand).add(V(0, lift(pt, st) + hy, 0)); F = V(head.x - pos.x, 0, head.z - pos.z).negate();
+      pos.copy(hand).add(V(0, lift(pt, st) + hy, 0)); if (S.off) pos.addScaledVector(S.off, Math.exp(-S.pt * (S.off.length() > .3 ? 3.5 : 7)));   /* 着くときの残りの隔たりは、少しずつつめる（一こまで飛んだ・2026-12-25） */ F = V(head.x - pos.x, 0, head.z - pos.z).negate();
       if (st.flapHz) u.uA.value += (-.15 - u.uA.value) * Math.min(1, dt * 8);
       if (S.pt > 6.5) { S.ph = 2; S.pt = 0; S.ang = Math.atan2(pos.z - base.z, pos.x - base.x); if (lead) emit("flap", it, pos); }   // 説明が続くあいだは、手にとまる → また回る
     } else if (S.ph === 5) {   // 大きな鳥・魚・地面のもの：碧のそばに寄り添う（地面のものは足もとへ、魚は胸の前へ）
@@ -314,7 +314,7 @@ export function createExhibit(o) {
       const D = Math.max(1.6, S.from.distanceTo(p) / (spd * 1.2)), k = Math.min(1, S.pt / D), s = smooth(k);
       pos.copy(S.curve.getPointAt(s)); F = S.curve.getTangentAt(Math.min(.999, Math.max(.001, s))); pt.sc = 1 + (near - 1) * smooth(1 - Math.max(0, (k - .55) / .45));
       pt.mat.uniforms.uOp.value = 1 - smooth(Math.max(0, (k - .92) / .08));
-      if (k < .85) watch = { pos: pos.clone(), perch: false, ret: true, ph: 4, id: it.a.id, style: sty, t: performance.now() };
+      if (lead && k < .85) watch = { pos: pos.clone(), perch: false, ret: true, ph: 4, id: it.a.id, style: sty, t: performance.now() };
       if (k >= 1) { pt.done = true; restAt(it, pt); S.curve = null; pt.m3?.setOpacity(0); if (pt.halo) pt.halo.material.opacity = 0; return true; }
     }
     // 音（いちばんはじめの写しだけが鳴らす）：鳴き声はときどき、動きの音は動いているあいだ
@@ -358,8 +358,8 @@ export function createExhibit(o) {
       // 2026-10-13 生き物 v2（胡蝶の夢の質）：段（ph）・その段の秒（pt）・速さ（spd）・体の長さ（L）も渡す。動き方は生きものの中で決める
       pt.m3.update({ flap: u.uA.value, fold: bflap ?? pt.m3.f, t: T, swim: u.uWaveP.value || T * 8, amp: .06 + (it.react > 0 ? .06 : 0) + (S.ph === 5 && st.swim ? .03 : 0), hop: hop && S.ph >= 1 && S.ph <= 2 ? Math.abs(Math.sin(S.pt * 4.2)) : 0, look: Math.max(-1, Math.min(1, look)), ph: S.ph, pt: S.pt, spd: S.v ? S.v.length() : 0, L: L3, react: it.react > 0 });
     }
-    if (S.ph >= 1 && S.ph !== 4) watch = { pos: pos.clone(), perch: S.ph === 3 || S.ph === 31, landed: S.ph === 31, near: S.ph === 5, ph: S.ph, id: it.a.id, style: sty, t: performance.now() };
-    it.cpos = pos; it.cph = S.ph;
+    if (lead && S.ph >= 1 && S.ph !== 4) watch = { pos: pos.clone(), perch: S.ph === 3 || S.ph === 31, landed: S.ph === 31, near: S.ph === 5, ph: S.ph, id: it.a.id, style: sty, t: performance.now() };
+    if (lead || !it.cpos) { it.cpos = pos; it.cph = S.ph; }
     return false;
   }
   function groundTick(it, pt, t, D) {

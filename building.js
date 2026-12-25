@@ -67,7 +67,7 @@ vec3 kabeE(vec3 p, vec3 r) {   // 円堂の中の点 p から r の向きに見�
   return normalize(h - vec3(0., 1.6, 0.)); }
 `;
 const FS0 = `
-uniform sampler2D tL, tA, tB, tF, tM; uniform vec3 uMr, uIsi, uTen; uniform vec4 uNor;   // tF：置きものの影（円堂の床）、tM：床に映る置きものと碧
+uniform sampler2D tL, tA, tB, tF, tM; uniform vec3 uMr, uIsi, uTen, uAoE; uniform vec4 uNor, uAo;   // tF：置きものの影（円堂の床）、tM：床に映る置きものと碧
 varying vec3 vW, vP, vN, vE; varying vec2 vU, vL; flat varying vec3 vG0, vG1, vG2, vG3, vK, vT, vJ0, vJ1; flat varying vec3 vI; flat varying vec2 vY;
 ${KYOTU}${UTURI}
 // 光の画：四つの組を 2×2 に並べた白黒（平方根で入れてある）
@@ -84,11 +84,18 @@ vec3 utsuri(vec3 n, float ro) {
   else { vec3 k = vec3(r.x > 0. ? ${HALF.toFixed(1)} : -${HALF.toFixed(1)}, r.y > 0. ? 6.1 : 0., 0.); vec2 t2 = (k.xy - vP.xy) / (abs(r.xy) + 1e-4) * sign(r.xy); float t = max(min(t2.x, t2.y), 0.); vec3 h = vP + r * min(t, 24.); float z = -h.z - ${FOY.toFixed(1)}; z = (fract(z / ${BAY.toFixed(1)}) - .5) * ${BAY.toFixed(1)}; c = normalize(vec3(h.x, h.y - 1.6, -z)); tn = mix(vec3(1.), vK / .32, smoothstep(1., 1.2, h.y) * smoothstep(6.1, 5.9, h.y) * step(t2.x, t2.y)); }
   return miru(c, dan(ro), vG0, vG1, vG2, vG3) * tn; }
 float fre(vec3 n, float f0) { float c = clamp(dot(normalize(vE), n), 0., 1.), k = 1. - c; k *= k * k * k * k; return f0 + (1. - f0) * k; }
-// 磨いた床の映り込み：目の向きに少しずつ傾けて引き、縦に伸びたにじみを作る。置きものと碧は tM から
+// 床に映る碧（uAo＝立つ所 x・z と見えている度合い、uAoE＝受けている光）：体を、高さごとに太さの違う丸い柱とみて、遠いほどにじませる
+vec4 aoUtsu(vec3 r, float ro) {
+  float l = length(r.xz) + 1e-4; vec2 d = r.xz / l, e = uAo.xy - vW.xz; float t = dot(e, d); if (t <= 0. || r.y <= 0.) return vec4(0.);
+  float y = t * r.y / l, b = .012 + (t + y) * (ro * ro * 1.1 + .010), q = b * 1.6 + .02, w = mix(.33, .155, smoothstep(0., 1.02, y)); w = mix(w, .20, smoothstep(1.04, 1.24, y)); w = mix(w, .07, smoothstep(1.25, 1.34, y)); w = mix(w, .115, smoothstep(1.34, 1.42, y));
+  float a = (1. - smoothstep(-b, b, length(e - d * t) - w)) * (1. - smoothstep(1.57 - q, 1.57 + q, y));
+  vec3 c = mix(vec3(.030, .33, .31), vec3(.80, .78, .74), smoothstep(.30 - q, .30 + q * 2., y)); c = mix(c, vec3(.014, .080, .068), smoothstep(1.13 - q, 1.13 + q, y)); c = mix(c, vec3(.055, .30, .27), smoothstep(1.36 - q, 1.36 + q, y)); return vec4(c * uAoE, a * uAo.z); }
+// 磨いた床の映り込み：目の向きに少しずつ傾けて引き、縦に伸びたにじみを作る。置きものは tM から
 vec3 yukaE(vec3 n, float ro) {
   vec3 v = normalize(vE), a = normalize(vec3(v.x, 0., v.z) + 1e-4), o = vec3(0.); float w = 0., s = ro * ro * 1.7 + .002;
   for (int i = 0; i < TAPS; i++) { float x = (float(i) + .5) / float(TAPS) * 2. - 1., g = exp(-x * x * 1.6); o += utsuri(normalize(n + a * x * s), ro) * g; w += g; }
   o /= w; if (uMr.z > 0.) { vec3 q = soto(n); vec2 u = vec2(gl_FragCoord.x * uMr.x, 1. - gl_FragCoord.y * uMr.y) + q.xz * vec2(.9, -.9); vec4 m = textureLod(tM, u, clamp(1. + ro * 9., 0., 4.)) * uMr.z; o = o * (1. - m.a) + m.rgb; }
+  if (uAo.z > 0.) { vec4 m = aoUtsu(soto(reflect(-v, n)), ro); o = mix(o, m.rgb, m.a); }
   return o; }
 `;
 // 0 石と漆喰：tA＝石灰岩の板 12 枚、tB＝R 漆喰・B しみ
@@ -164,10 +171,36 @@ void main() {
   vec3 n = normalize(vN); vec4 s; vec3 E = hikari(s); float x = abs(vU.y - 1.2), fw = fwidth(vU.y) + .002; float e = max(max(smoothstep(.022 + fw, .022 - fw, abs(x - 1.05)), smoothstep(.007 + fw, .007 - fw, abs(x - .93))), smoothstep(.006 + fw, .006 - fw, abs(x - 1.12))); float f = texture2D(tB, vU * 1.9).g, g = texture2D(tB, vU * .31).b, k = .42 + 1.16 * f; vec3 c = mix(vJ0, vJ1, e * .85) * k * (.80 + .4 * g); c = mix(vec3(dot(c, vec3(.3, .6, .1))), c, .86) * .64;
   vec3 n2 = deko(n, f * .0035 * smoothstep(.02, .002, length(fwidth(vU)))); float a = pow(1. - clamp(dot(normalize(vE), n), 0., 1.), 3.); dasu(c * E * (1. + 1.2 * dot(n2 - n, vec3(.5, 0., .8))) + c * E * a * .8, 1.); }`;
 // 5 光る物：光る天井・灯の玉・天窓
-const FS_HI = `
+// 景の空（2026-12-25）：いま見ている景の雨・風・雪・月・日を、その部屋のガラスの天井と窓に出す。
+// uKr＝部屋の番号・その空の時計・横の流れ・木の葉の枯れぐあい、uKa＝量・粒の大きさ（風と日は雲）・かすみ・日ざし、uKb＝空の色と明るさ。値は keisora.js が、なだらかに動かす
+export const KES = `uniform vec4 uKr; uniform vec4 uKa; uniform vec3 uKb;`;
+const FS_HI = `${KES}
+float nm(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0., 1.); return t * t * (3. - 2. * t); }
+// 葉一枚（長さ 2L・先のとがった形。b＝ぼけ）と、葉の層（g＝1 m あたりの格子、p＝ある割合）
+float ha(vec2 q, float a, float L, float b) { float c = cos(a), s = sin(a); q = vec2(q.x * c + q.y * s, q.y * c - q.x * s) / L; if (abs(q.x) > 1.) return 0.; return nm(b / L, -b / L, abs(q.y) - (1. - q.x * q.x) * (.40 + .12 * q.x)) * (1. - .35 * nm(.05, 0., abs(q.y))); }
+vec2 haso(vec2 P, float g, float p, float L, float b, float ro) { vec2 q = P * g, e = floor(q); float r = h2(e); q = (q - e - .5 - (vec2(h2(e + vec2(3., 8.)), h2(e + vec2(9., 2.))) - .5) * .6) / g; return vec2(r < p ? ha(q, r * 61. + ro * (r - .5), L * (.7 + .6 * h2(e + 5.)), b) : 0., r); }
+// ガラスの天井の向こうの空。部屋ごとに、土ぼこりと落ち葉・雨・風の雲・雪・枝葉・枝葉（ふち）・月・日。P＝天井の上の場所（m）、d＝目からの向き、fw＝一画素の大きさ（m）
+vec3 sora(float r, vec2 P, vec3 d, float fw) {
+  vec2 k = P / vec2(.81, .7) + .5, id = floor(k), E = (.5 - abs(k - id - .5)) * vec2(.81, .7); float e = min(E.x, E.y), pv = h2(id + vec2(4., 0.)), ew = .022 + fw * .5, to = nm(.55, .16, fw), t, a; vec2 q;
+  bool ke = abs(r - uKr.x) < .5; vec4 A = ke ? uKa : vec4(1., 1., 0., 0.); vec3 C = ke ? uKb : vec3(1.); float T = ke ? uKr.y : uT, X = ke ? uKr.z : 0.;
+  vec3 o = vec3((.93 + .12 * pv) * (1. - .26 * .022 / ew * exp(-e / ew) - .10 * exp(-e / (.10 + fw))) * (.86 + .28 * mura(P * .23 + vec2(uT * .012, 3.))));
+  if (r < .5) { q = haso(P, 1.7, .22 + .40 * step(.6, h2(id + vec2(0., 3.))), .058, .006 + fw, 0.); t = mura(P * 2.3) * .7 * to + .35 * (1. - to) + vn(P * 19.) * .18 * nm(.06, .02, fw) + .45 * exp(-e / (.06 + fw)); o *= mix(vec3(1.05, 1.03, .98), vec3(.50, .36, .21), nm(.42, 1.05, t)); o *= mix(vec3(1.), vec3(.24, .15, .06), q.x * .92 * to); }
+  else if (r < 1.5) { float w = 0.; for (int n = 0; n < 3; n++) { float N = float(n), g = 2.6 + 1.5 * N; q = P * g + N * vec2(7.3, 3.1); vec2 c = floor(q); a = h2(c + vec2(N * 13., 0.)); t = T / (.9 + .9 * h2(c + vec2(5., 1.))) + a * 7.; float m = floor(t), b, z; t -= m; z = length(q - c - .5 - (vec2(h2(c + vec2(m * .37 + 2., 0.)), h2(c + vec2(0., m * .61 + 9.))) - .5) * .5); b = (.034 + .04 * t) * mix(.55, 1., min(A.y, 1.4)); vec2 x = vec2(z - t * .42 * A.y, z - t * .42 * A.y + b * 1.8) / b; w += step(h2(c + vec2(m * .29, N * 3. + 1.)), .62 * A.x) * ((exp(-x.x * x.x) - 1.1 * exp(-x.y * x.y)) * (1. - t) * (1. - t) + 1.2 * nm(.085 * A.y, .02, z) * nm(.16, .02, t)); }
+    o *= mix(.90 + .14 * vn(P * 27.) * nm(.05, .015, fw), .62 + .46 * vn(vec2(P.x * 5. + vn(P * 2.) * 3., P.y * 1.3 - T * .35)), clamp(.12 + .88 * A.x, 0., 1.)) * vec3(.90, .97, 1.05) * max(1. + .85 * w * nm(.14, .04, fw), .25) + vec3(1.5, 1.2, .8) * A.w * max(w, 0.) * nm(.14, .04, fw); }
+  else if (r < 2.5) { t = nm(.34, .66, mura(P * .34 + T * vec2(.10, -.16)) * .7 + mura(P * .9 + vec2(T * .17 + 4., -T * .27)) * .3 + (A.y - 1.) * .30); o *= mix(vec3(.42, .60, .80), vec3(1.10, 1.10, 1.08), t);
+    q = haso(P, 1.9, .30 + .34 * step(.55, h2(id + vec2(0., 3.))), .062, .006 + fw, 0.); o *= mix(vec3(1.), mix(vec3(.30, .30, .10), vec3(.46, .27, .10), ke ? uKr.w : 0.), q.x * .92 * to); q = haso(P + vec2(.35 * sin(T * .5), T * .55 + .25 * sin(T * 1.3 + P.x)), .8, .40 * A.x, .060, .014 + fw, T * 2.); o *= mix(vec3(1.), mix(vec3(.36, .38, .20), vec3(.44, .26, .10), ke ? uKr.w : 0.), q.x * .85 * to); }
+  else if (r < 3.5) { t = mura(P * 1.1 + vec2(5., 0.)) * .75 + mix(.175, mura(P * 3.7 + vec2(0., 9.)) * .35, to) + .34 * exp(-e / (.09 + fw)) + (pv - .5) * .22 + (A.x - 1.) * .16; t = nm(.42, .86, t); o *= mix(vec3(1.22, 1.20, 1.16), vec3(.40, .47, .58), t) * (1. + .14 * (vn(P * 41.) - .5) * nm(.036, .01, fw) * t);
+    q = P * 5.; vec2 c = floor(q); a = T / (2.6 + 2. * h2(c)) + h2(c) * 9.; float m = floor(a), z = length(q - c - .5 - (vec2(h2(c + vec2(m * .41, 2.)), h2(c + vec2(7., m * .23))) - .5) * .6); a -= m; o *= 1. - .45 * step(h2(c + 3.), .7 * A.x) * nm(.10 * A.y, .05 * A.y, z) * nm(0., .10, a) * nm(1., .55, a) * (1. - t) * nm(.06, .02, fw); }
+  else if (r < 5.5) { bool i4 = r < 4.5; t = mura(P * .55 + 3. * r) + (i4 ? 0. : .34 * nm(.5, 1.5, abs(P.x)) - .24);
+    for (int n = 0; n < 4; n++) { float N = float(n), w = .012 + .02 * N, p = nm(.30 + .03 * N, .62, t) * .97; q = haso(P + w * vec2(sin(uT * (.9 + .2 * N) + P.y * 1.3 + N), cos(uT * (.7 + .2 * N) + P.x * 1.7 + N)) + N * vec2(3.7, 1.9), 5.4 - .8 * N, p, .088 + .014 * N, .008 + .012 * N + fw, 0.); vec3 c = i4 ? mix(vec3(.52, .68, .22), vec3(.40, .54, .20), h1(floor(q.y * 97.))) : mix(vec3(.62, .78, .26), vec3(.50, .66, .24), h1(floor(q.y * 97.))); o *= mix(vec3(1.), c, mix(p * .28, q.x * .90, nm(.24, .07, fw))); } }
+  else if (r < 7.5) { bool tu = r < 6.5; t = 1. - dot(d, tu ? vec3(-.075, .360, -.930) : vec3(.10, .43, -.897)); a = mura(d.xz / max(d.y, .02) * 2.2 * vec2(1.1) + vec2(uT * .02, 0.)); float g = nm(.25, .75, a);   // 月と日：ガラスごしの、にじんだ明かり。雲がかかると、うすれる
+    o = tu ? o * (.10 + .62 * a * a) + vec3(2.9, 2.75, 2.2) * (exp(-t * 5200.) * 3.2 * (1. - A.z) + exp(-t * 420.) * .75 + exp(-t * 40.) * (.22 + .5 * A.z)) * (.30 + .80 * g) * A.x : o * (.62 + .44 * a) + vec3(1.7, 1.18, .62) * (exp(-t * 900.) * 3.4 + exp(-t * 70.) * 1.1 + exp(-t * 10.) * .36) * (.55 + .55 * g) * A.x; }
+  if (ke) { if (r < 5.5) o = mix(o, vec3(1.02, 1.03, 1.04) * (.90 + .1 * pv), A.z * .85); if (r < 3.5) { t = 1. - dot(d, vec3(.10, .80, -.592)); o += vec3(1.7, 1.45, 1.05) * A.w * (exp(-t * 60.) * 1.3 + exp(-t * 7.) * .42); } o *= C; }
+  return o; }
 void main() {
-  vec3 n = normalize(vN); float m = vI.x, c = clamp(dot(normalize(vE), n), 0., 1.); vec3 o;
-  if (m < 16.5) { float g = .84 + .2 * mura(vP.xz * 3.1); vec2 q = abs(fract(vP.xz / vec2(.81, .7) + .5) - .5); o = vG3 * 1.35 * g * (.86 + .14 * smoothstep(.5, .3, max(q.x, q.y))); }
+  vec3 n = normalize(vN); float m = vI.x, c = clamp(dot(normalize(vE), n), 0., 1.); vec3 o; vec2 w2 = fwidth(vP.xz);
+  if (m < 16.5 && vI.z < 7.5) o = vG3 * .95 * sora(vI.z, vP.xz, -normalize(vE), max(w2.x, w2.y));
+  else if (m < 16.5) { float g = .84 + .2 * mura(vP.xz * 3.1); vec2 q = abs(fract(vP.xz / vec2(.81, .7) + .5) - .5); o = vG3 * 1.35 * g * (.86 + .14 * smoothstep(.5, .3, max(q.x, q.y))); }
   else if (m < 17.5) o = vG1 * (.8 + 3.6 * c * sqrt(c)); else if (m < 18.5) o = vG1 * 7.; else o = vG0 * (6.5 + 1.4 * mura(vP.xz * 2.));
   dasu(o, 1.); }`;
 const FS = [FS_ISI, FS_DAI, FS_KI, FS_KIN, FS_JUT, FS_HI];
@@ -192,7 +225,7 @@ export function building({ P = 'bld/', renderer, sp = false, rooms, v = '', half
   for (const r of [...rooms, null, 1]) { const a = r === 1 ? SYO : r ? HEYA[r.slug] || HEYA.tsuchi : HIRO, k = a.tomo; uG.push(a.hi.clone(), a.tomoC ? a.tomoC.clone() : L(TOMO[0] * k, TOMO[1] * k, TOMO[2] * k), a.mado.clone(), a.lay.clone()); uK.push(C(a.kabe), C(a.tenj), C(a.jut[0]), C(a.jut[1])); }
   const sd = new T.Vector3(-HI.to[0], YO, -HI.to[1]).normalize();
   const px = (r, g, b) => { const t = new T.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; }, kuro = px(90, 90, 90), siro = px(255, 255, 255), nasi = new T.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); nasi.needsUpdate = true;
-  const com = { uG: { value: uG }, uK: { value: uK }, uT: { value: 0 }, uAka: { value: 1 }, uTM: { value: 1 }, uKu: { value: .0065 }, uFog: { value: new T.Color(0x6b5a45) }, uFogD: { value: new T.Vector2(26, 120) }, uSd: { value: sd }, uSc: { value: HI.c.clone() }, uSp: { value: new T.Vector3(HI.to[0], HI.to[1], 1) }, uEw: { value: 1024 }, tF: { value: siro }, tM: { value: nasi }, uMr: { value: new T.Vector3(1, 1, 0) }, uIsi: { value: new T.Vector3(1.06, 1.02, .94) }, uTen: { value: new T.Vector3(.48, .37, .22) } };
+  const com = { uG: { value: uG }, uK: { value: uK }, uT: { value: 0 }, uAka: { value: 1 }, uTM: { value: 1 }, uKu: { value: .0065 }, uFog: { value: new T.Color(0x6b5a45) }, uFogD: { value: new T.Vector2(26, 120) }, uSd: { value: sd }, uSc: { value: HI.c.clone() }, uSp: { value: new T.Vector3(HI.to[0], HI.to[1], 1) }, uEw: { value: 1024 }, tF: { value: siro }, tM: { value: nasi }, uMr: { value: new T.Vector3(1, 1, 0) }, uIsi: { value: new T.Vector3(1.06, 1.02, .94) }, uTen: { value: new T.Vector3(.48, .37, .22) }, uAo: { value: new T.Vector4(0, 0, 0, 0) }, uAoE: { value: new T.Vector3(.5, .5, .5) }, uKr: { value: new T.Vector4(-9, 0, 0, 0) }, uKa: { value: new T.Vector4(1, 1, 0, 0) }, uKb: { value: new T.Vector3(1, 1, 1) }, uTu: { value: new T.Vector4(0, 1, 0, 0) }, uMd: { value: new T.Vector4(0, 0, 0, 0) }, uSk: { value: 1 }, uMc: { value: new T.Vector3(1, 1, 1) }, tKo: { value: siro } };
   const img = async (n, o = {}) => { const b = await toru(P + n + v), i = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); const t = new T.Texture(i); t.flipY = false; t.wrapS = t.wrapT = o.rep ? T.RepeatWrapping : T.ClampToEdgeWrapping; t.anisotropy = o.ani || 1; t.minFilter = T.LinearMipmapLinearFilter; if (o.gray) t.format = T.RedFormat; if (o.srgb) t.colorSpace = T.SRGBColorSpace; t.userData.w = i.width; t.needsUpdate = true; t.onUpdate = () => { i.close?.(); t.onUpdate = null; }; return t; };
   const Ne = { hiro: { value: new T.Vector4(6, 6, 6, 6) }, heya: { value: new T.Vector4(6, 6, 6, 6) }, syoka: { value: new T.Vector4(6, 6, 6, 6) } };   // 画の割り戻しの倍率（組ごと。akari.json）
   const mat = (k, n, hiro, syo_ = n === 'syoka') => new T.ShaderMaterial({ name: `館${k}${n}`, vertexShader: VS, fragmentShader: FS0 + FS[k], defines: { TAPS: sp ? 3 : 7 }, toneMapped: false, uniforms: { ...com, tL: { value: kuro }, tE: { value: kuro }, tA: { value: kuro }, tB: { value: kuro }, uNor: { value: new T.Vector4(6, 6, 6, 6) }, uNe: hiro ? Ne.hiro : syo_ ? Ne.syoka : Ne.heya, uHiro: { value: hiro ? 1 : syo_ ? -1 : 0 } } });
