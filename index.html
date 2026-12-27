@@ -62,6 +62,18 @@ body.inlib #listBtn{display:none}
 #crCard #crSee:empty{display:none}
 @media (max-width:699px){#crCard #crLine{display:none}#crCard{background:rgba(16,12,8,.78)}}
 body.hi #crCard{background:#000;border-color:#fff;opacity:1}
+/* こびっとのことば（2026-12-28 本人：吹き出しはやめ、縦の線と文字で）。触れない・操作の下に重ならない */
+#kobitFuki{position:fixed;left:0;top:0;z-index:4;pointer-events:none;width:max-content;max-width:min(320px,calc(100vw - 20px));padding:0 0 26px 13px;color:#fffdf7;font:600 18px/1.72 var(--mincho);letter-spacing:.05em;white-space:pre-line;opacity:0;transition:opacity .3s;will-change:transform;text-shadow:0 0 1.5px #0b0704,0 0 3px #0b0704,0 0 5px #0b0704,0 0 8px #0b0704,0 0 14px #0b0704,0 0 22px rgba(11,7,4,.9)}
+#kobitFuki.on{opacity:1}#kobitFuki.ura{opacity:0!important}#kobitFuki b{display:none}
+#kobitFuki:before{content:"";position:absolute;left:0;top:7px;bottom:0;width:2px;background:#fffdf7;box-shadow:0 0 4px rgba(11,7,4,.85);transform-origin:50% 100%;transform:scaleY(0);transition:transform .35s cubic-bezier(.2,.7,.2,1)}#kobitFuki.on:before{transform:none}
+#kobitFuki.hid{padding:0 13px 26px 0;text-align:right}#kobitFuki.hid:before{left:auto;right:0}
+#kobitFuki.tate{writing-mode:vertical-rl;padding:0 0 34px;max-width:none;font-size:19px;line-height:1.6;letter-spacing:.1em}#kobitFuki.tate:before{left:50%;top:auto;bottom:0;height:28px}
+@media (min-width:700px){#guide #guideFold{right:auto!important;left:4px!important}}
+#kobitFuki.yoko{padding:14px 0 0;max-width:none;white-space:nowrap;line-height:1.5;letter-spacing:.02em}#kobitFuki.yoko:before{left:var(--k,50%);top:0;bottom:auto;height:12px;transform-origin:50% 0}#kobitFuki.yoko.ue{padding:0 0 16px}#kobitFuki.yoko.ue:before{top:auto;bottom:0}body.taneIu #guideFold{visibility:hidden}
+#kobitFuki.sita{padding-top:14px;padding-bottom:0}#kobitFuki.sita:before{top:0;bottom:7px;transform-origin:50% 0}
+@media (max-width:699px){#kobitFuki{font-size:17px;line-height:1.65}}
+body.big #kobitFuki{font-size:21px}body.hi #kobitFuki{background:#000;color:#fff}body.reading #kobitFuki{display:none}
+@media (prefers-reduced-motion:reduce){#kobitFuki,#kobitFuki:before{transition:none}}
 @media (prefers-reduced-motion:reduce){#crCard{transition:none}}
 #roomCard{position:fixed;left:50%;top:22%;transform:translate(-50%,8px);z-index:4;pointer-events:none;text-align:center;opacity:0;transition:opacity .8s,transform .8s;width:min(90vw,560px);text-shadow:0 2px 12px rgba(0,0,0,.75)}
 #roomCard.on{opacity:1;transform:translate(-50%,0)}
@@ -408,7 +420,7 @@ body.oto #hint,body.oto #zones{display:none!important}
 
 <!-- Start the same 3D module graph and Aoi asset while the data scripts arrive.
      modulepreload does not execute museum.js before window.MUSEUM/VOICE/BOOKS. -->
-<link rel="modulepreload" href="museum.js?v=20261225c" fetchpriority="high">
+<link rel="modulepreload" href="museum.js?v=20261228a" fetchpriority="high">
 <link rel="modulepreload" href="aoi_hasi.js?v=20261225c" fetchpriority="low">
 <link rel="modulepreload" href="aoi3/aoi.js?v=12251050" fetchpriority="low">
 <link rel="modulepreload" href="aoi3/nuno3.js?v=12250434" fetchpriority="low">
@@ -595,7 +607,7 @@ button#go,button#menu,button#bkX,a[href^="https://mitsulab.jp/x/58/"][target="_t
 <script>/* 碧の声の表（大きい）は、館が組み上がってから読む（2026-11-03 起動 2 秒） */addEventListener('load',function(){setTimeout(function(){var v=document.createElement('script');v.src='data/voice.js?v=20261211';v.onload=function(){window.__voiceReady&&__voiceReady()};v.onerror=function(){window.VOICE=window.VOICE||{};window.__voiceReady&&__voiceReady()};document.body.appendChild(v)},300)});</script>
 <script src="data/books.js" onerror="window.BOOKS=[]"></script>
 <script src="data/anim.js" onerror="window.ANIM=[]"></script>
-<script>if(location.protocol!=='file:'){var s=document.createElement('script');s.type='module';s.src='museum.js?v=20261225c';document.body.appendChild(s);}</script>
+<script>if(location.protocol!=='file:'){var s=document.createElement('script');s.type='module';s.src='museum.js?v=20261228a';document.body.appendChild(s);}</script>
 <noscript><p style="padding:20px">この博物館は JavaScript で動きます。</p></noscript>
 <p id="askLine"><b>森羅博物館</b>ここを出たら、空か足もとに、絵と同じ色を一つ探してみてください。<small>碧の案内をはじめる（音が出ます）</small></p>
   <style>#askLine{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 196px);width:min(560px,calc(100vw - 40px));padding:8px 12px;background:rgba(14,11,8,.86);border:1px solid rgba(201,164,92,.45);border-radius:3px;box-sizing:border-box;margin:0;text-align:center;z-index:6;pointer-events:none;font:15px/1.8 var(--mu-serif,serif);letter-spacing:.06em;color:#f6efdf;text-shadow:0 0 2px #03060f,0 0 6px rgba(3,6,15,.95),0 1px 12px rgba(3,6,15,.85)}#askLine small{display:block;font-size:12px;opacity:.85;margin-top:4px}body.woke #askLine{display:none}@media (max-width:440px){body:not(.woke) #hint{display:none!important}}@media (max-width:440px){#askLine{top:calc(max(10px,env(safe-area-inset-top)) + 160px);font-size:14px}}</style>

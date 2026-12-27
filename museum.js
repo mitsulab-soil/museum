@@ -501,7 +501,7 @@ function makeBay(r, k) {
   const imgs = k.works.filter(w => w.f), rep = imgs.find(w => fname(w.f) === fname(k.rep)) || imgs[0];
   const others = imgs.filter(w => w !== rep), bun = k.works.find(w => !w.f);
   const slots = [];
-  if (rep) slots.push({ w: rep, x: 0, y: 2.17, mw: 2.0, mh: 1.45, big: true });   // 手すりが、絵の下の札に重ならない高さ
+  if (rep) slots.push({ w: rep, x: 0, y: 2.225, mw: 2.0, mh: 1.45, big: true });   // 手すりが、絵の下の札に重ならない高さ
   if (others[0]) slots.push({ w: others[0], x: -1.95, y: 2.08, mw: .92, mh: 1.1 });
   if (bun) slots.push({ w: bun, x: 1.95, y: 2.06, quote: true });
   else if (others[1]) slots.push({ w: others[1], x: 1.95, y: 2.08, mw: .92, mh: 1.1 });
@@ -1145,6 +1145,7 @@ function pick(x, y) {
   { const hh = HOLO.hit(ray); const reg0 = region(me.pos.x, me.pos.z);
     if (hh && (hh.holo || (hh.dist < 14 && (reg0.kind === "lobby" || reg0.kind === "entrance")))) { holoAct(hh); return; }
     if (HOLO.open_) { HOLO.close(); return; } }
+  if (KB?.osareta(x, y)) return;   // こびっとを押した（絵・床・碧より先に）
   if (aoiAtari()) { aoiTapped(); return; }
   const vis = clickables.filter(o => { let p = o; while (p) { if (!p.visible) return false; p = p.parent; } return true; });
   const hits = ray.intersectObjects([...vis, ...floors, ...blockers, ...ceils], false);
@@ -1253,6 +1254,7 @@ function tonari(v, look, g) {
 }
 // 2026-12-25 絵の前に着いたら、景の題と絵が画面のまん中に入る高さまで、そっと見上げる
 function miage(p) {
+  if (innerWidth < innerHeight * .8) p += .085;   // 縦長の画面では、題字が上のボタンに隠れない高さまで
   if (RM) { me.pitch = p; return; } const p0 = me.pitch, t0 = performance.now(), n = miage.n = (miage.n || 0) + 1;
   const s = () => { if (n !== miage.n || me.userLook || dragging || me.path.length) return; const t = Math.min(1, (performance.now() - t0) / 700); me.pitch = p0 + (p - p0) * t * t * (3 - 2 * t); if (t < 1) requestAnimationFrame(s); }; requestAnimationFrame(s);
 }
@@ -1894,6 +1896,7 @@ function credits() {
   <h3>部屋の音と音楽</h3><ul>${ambHTML}</ul>
   <p>景の音（${snd.size} 本）は mitsulab が録ったものではなく、Wikimedia Commons で公開されている他の人の野外録音です。録音者・録音地・権利は景の札に出します。</p>
   <h3>碧の声</h3><p>VOICEVOX:冥鳴ひまり（前もって声にした一文ずつ。話したことばは字幕にそのまま出します）。碧の言葉は、森羅百景の解説・作品の表・録音の台帳からだけ組んだ事実と、新しい事実を入れない雑談でできています。話したことは保存しません（端末に覚えるのは、設定と、最後に立っていた場所だけ）。</p>
+  <h3>こびっと</h3><p>絵の前で、ひとこと言うのは「タネ」。はじめて出会うものに、いちばんに気づく子です。押すと、もうひとこと。<a href="https://mitsulab.jp/kobit/#tane" target="_blank" rel="noopener">こびっと図鑑</a>に、なかまがいます。ひとことは、こびっとの感じ方で、作品の解説ではありません。</p>
   <h3>館のつくり</h3><p>建物の形と、壁や床に当たる光、木目・大理石の模様・絨毯の文様は、mitsulab が計算で作っています。写真を使っているのは、石の肌：Poly Haven「<a href="https://polyhaven.com/a/marble_01" target="_blank" rel="noopener">Marble 01</a>」、漆喰：「<a href="https://polyhaven.com/a/white_plaster_02" target="_blank" rel="noopener">White Plaster 02</a>」、絨毯の毛足：「<a href="https://polyhaven.com/a/rough_linen" target="_blank" rel="noopener">Rough Linen</a>」、部屋の窓の外の景色：「<a href="https://polyhaven.com/a/autumn_forest_01" target="_blank" rel="noopener">Autumn Forest 01</a>」「<a href="https://polyhaven.com/a/misty_pines" target="_blank" rel="noopener">Misty Pines</a>」「<a href="https://polyhaven.com/a/ninomaru_teien" target="_blank" rel="noopener">Ninomaru Teien</a>」「<a href="https://polyhaven.com/a/snowy_forest_path_01" target="_blank" rel="noopener">Snowy Forest Path 01</a>」「<a href="https://polyhaven.com/a/mossy_forest" target="_blank" rel="noopener">Mossy Forest</a>」「<a href="https://polyhaven.com/a/nagoya_wall_path" target="_blank" rel="noopener">Nagoya Wall Path</a>」「<a href="https://polyhaven.com/a/lakeside_night" target="_blank" rel="noopener">Lakeside Night</a>」「<a href="https://polyhaven.com/a/sunset_meadow_path" target="_blank" rel="noopener">Sunset Meadow Path</a>」（どれも CC0）。碧の 3D の姿は © mitsulab（この作品の中で表示するためだけに置いています。持ち出し・再配布はできません）。碧の動きの一部は、<a href="http://mocap.cs.cmu.edu/" target="_blank" rel="noopener">CMU Graphics Lab Motion Capture Database</a>（NSF EIA-0196217 の支援でつくられた）をもとにしています。表示の道具は three.js と three-vrm（MIT）。韓国語の字は Noto Serif KR（SIL Open Font License 1.1）の、使う字だけの写しで出しています。</p>`;
 }
 $("credAll").innerHTML = credits();
@@ -2002,6 +2005,7 @@ function tick() {
   else { me.yaw = 0; camera.position.copy(me.pos);   /* 用意ができるまでは、最初の一枚と同じ向きで待つ（揺らすと、入れかわりでずれた・2026-12-25） */  camera.rotation.set(me.pitch, me.yaw, 0, "YXZ"); }
   yokeTick(dt); aoiTick(dt); atmoTick(dt); keisoraTick(dt); partTick(dt, tt);
   LIBW.tick(dt, tt, -1);
+  if (KB) { try { KB.tick(dt); } catch (e) { console.info("こびっとを休ませます：", e?.message ?? e); KB.root.visible = false; KB.F.remove(); KB = null; } }
   if (marker.material.opacity > 0) marker.material.opacity = Math.max(0, marker.material.opacity - dt * .9);
   exploreTick(dt); stepTick(dt); syncListener();
   EX.tick(dt, tt, mode === "walk" && space === "museum"); crTick(dt);
@@ -2033,6 +2037,11 @@ requestAnimationFrame(tick);
 const resumeAt = store.get("smm-at", null);
 const resumeOK = !!resumeAt && (() => { space = "museum"; return walkable(resumeAt[0], resumeAt[1]) && region(resumeAt[0], resumeAt[1]).kind === "room"; })();
 function resumeGo() { intro.tok++; space = "museum"; teleport(new THREE.Vector3(resumeAt[0], 0, resumeAt[1]), null, () => { me.yaw = resumeAt[2]; freeTalk([T.idle.hello]); }); }
+// 館のこびっと「タネ」（2026-12-27）：見る前のひとことを一つ。館が出てから読む。音で巡る館では出さない
+let KB = null;
+warm.then(() => sleep(700)).then(async () => { if (OTO) return; const { createKobit } = await import("./kobit/kobit.js?v=20261228a");
+  KB = await createKobit({ scene, camera, renderer, me, bays, W, region, getRM: () => RM, get: () => ({ space, mode, tojita: !$("panel").hidden || reader.isOpen || anySheet() }) }); window.__mu.KB = KB; })
+  .catch(e => console.info("こびっとは、きょうはお休み：", e?.message ?? e));
 warm.then(() => { warmed = true; prog(100); enterWalk(); setTimeout(() => LIBW.kumu(), 400); if (innerWidth >= 700) addEventListener("pointerdown", () => setTimeout(showHint, 2500), { once: true }); else showHint();   /* 2026-11-22 PC の出だしで上の問い・札・碧と重なりうるさかった → 操作の札は一度押してから */
   requestAnimationFrame(() => requestAnimationFrame(() => { loader.hold = false; const cp = camera.position; loader.q.sort((a, b) => Math.hypot(a[0].center.x - cp.x, a[0].center.z - cp.z) - Math.hypot(b[0].center.x - cp.x, b[0].center.z - cp.z)); pump(); })); });
 
