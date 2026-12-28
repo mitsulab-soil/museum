@@ -12,9 +12,9 @@
 <link rel="manifest" href="favicon/manifest.webmanifest">
 <link rel="stylesheet" href="kit/ui.css">
 <meta name="theme-color" content="#bfae8d">
-<meta name="description" content="森羅博物館。森羅百景の八つの連作を、碧と歩いて巡る博物館。書架の間では、一冊ずつ手にとって読める。">
+<meta name="description" content="森羅博物館。森羅百景の八つの連作を、こびっとと歩いて巡る博物館。書架の間では、一冊ずつ手にとって読める。">
 <meta property="og:title" content="森羅博物館">
-<meta property="og:description" content="森羅百景の八つの連作を、碧と歩いて巡る博物館。">
+<meta property="og:description" content="森羅百景の八つの連作を、こびっとと歩いて巡る博物館。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mitsulab-soil.github.io/museum/">
 <style>
@@ -420,11 +420,8 @@ body.oto #hint,body.oto #zones{display:none!important}
 
 <!-- Start the same 3D module graph and Aoi asset while the data scripts arrive.
      modulepreload does not execute museum.js before window.MUSEUM/VOICE/BOOKS. -->
-<link rel="modulepreload" href="museum.js?v=20261228a" fetchpriority="high">
-<link rel="modulepreload" href="aoi_hasi.js?v=20261225c" fetchpriority="low">
-<link rel="modulepreload" href="aoi3/aoi.js?v=12251050" fetchpriority="low">
-<link rel="modulepreload" href="aoi3/nuno3.js?v=12250434" fetchpriority="low">
-<link rel="modulepreload" href="aoi3/ugoki.js?v=12250434" fetchpriority="low">
+<link rel="modulepreload" href="museum.js?v=20261228d" fetchpriority="high">
+<link rel="modulepreload" href="kobit/aoi_kobit.js?v=20261228g" fetchpriority="low">
 
 <style>/* 2026-11-21 夜：地図の凡例・問いの字幕のあいだは選ぶ札を控えめに・権利の内訳は＋に */
 .mapkey{margin:2px 0 8px;font-size:14px;line-height:1.7;color:var(--dim,#cfc4ad);text-align:center}
@@ -507,10 +504,10 @@ button#go,button#menu,button#bkX,a[href^="https://mitsulab.jp/x/58/"][target="_t
   </div>
 </header>
 
-<section id="guide" aria-label="碧のことば（字幕）" hidden>
+<section id="guide" aria-label="こびっとのことば（字幕）" hidden>
   <!-- 2026-10-27 本人「碧は 2D の画で入れない」→ 字幕の横の顔の絵を外した（碧は館の中の 3D） -->
   <div class="txt">
-    <div class="who">碧（あおい）<small id="sayState"></small></div>
+    <div class="who">こびっとの碧（あおい）<small id="sayState"></small></div>
     <p id="say" aria-live="polite"></p>
     <div id="acts"></div>
   </div>
@@ -542,7 +539,7 @@ button#go,button#menu,button#bkX,a[href^="https://mitsulab.jp/x/58/"][target="_t
     <button class="btn" id="rdClose" aria-label="本をとじて書架へもどる">✕ とじる</button>
     <b id="rdTitle"></b>
     <button class="btn" id="rdToc">目次</button>
-    <button class="btn" id="rdAoi" title="碧が、はじめの頁を声で読みます">碧に読んでもらう</button>
+    <button class="btn" id="rdAoi" title="こびっとが、はじめの頁を声で読みます">こびっとに読んでもらう</button>
   </div>
   <div id="book"><div class="spread" id="spread"><div class="pg l" id="pgL"></div><div class="pg r" id="pgR"></div></div>
     <!-- 頁の角：めくれかけて誘う。押す・つまんで引くとめくれる（2026-10-07 本人「ボタンではなく、動的なアニメーション」） -->
@@ -553,7 +550,7 @@ button#go,button#menu,button#bkX,a[href^="https://mitsulab.jp/x/58/"][target="_t
 <div id="map" class="sheet" hidden role="dialog" aria-label="館内の地図"><div class="in">
   <button class="ico x" data-close="map" aria-label="地図を閉じる">✕</button>
   <h2>館内の地図</h2>
-  <p class="mapkey"><i><span class="k1"></span>色の帯＝部屋（一部屋ごとに色）</i> <i><span class="k2"></span>金の線＝入口</i> <i><span class="k3"></span>いまここ</i> <i><span class="k4"></span>碧</i></p>
+  <p class="mapkey"><i><span class="k1"></span>色の帯＝部屋（一部屋ごとに色）</i> <i><span class="k2"></span>金の線＝入口</i> <i><span class="k3"></span>いまここ</i> <i><span class="k4"></span>こびっと</i></p>
   <canvas id="bigmap" width="720" height="720" aria-label="館の平面図。部屋を押すとその入口へ移る"></canvas>
   <div class="rooms" id="roomBtns"></div>
 </div></div>
@@ -570,13 +567,13 @@ button#go,button#menu,button#bkX,a[href^="https://mitsulab.jp/x/58/"][target="_t
   <h2>設定</h2>
   <button class="btn" id="menuList" style="margin:4px 0 8px">一覧で見る（3D を使わずに）</button>
   <label class="opt">移動のスティックを出す<input type="checkbox" id="optJoy"></label>
-  <label class="opt">動きを減らす（歩かずに移る・碧の揺れや粒を止める）<input type="checkbox" id="optRM"></label>
+  <label class="opt">動きを減らす（歩かずに移る・こびっとの揺れや粒を止める）<input type="checkbox" id="optRM"></label>
   <label class="opt">文字を大きく<input type="checkbox" id="optBig"></label>
   <label class="opt">くっきり（コントラストを上げる）<input type="checkbox" id="optHi"></label>
-  <label class="opt">碧の声（切ると字幕だけ）<input type="checkbox" id="optVoice" checked></label>
+  <label class="opt">こびっとの声（切ると字幕だけ）<input type="checkbox" id="optVoice" checked></label>
   <h2 style="margin-top:18px">操作</h2>
-  <p class="cred-all" style="line-height:2">床を押す＝そこへ歩く<br>作品を押す＝碧が話す（もう一度で札）<br>なぞる＝見回す<br>右上の地図＝部屋へ移る</p>
-  <p class="cred-all">キーボード＝W A S D・矢印で歩く、Q E で向きを変える、スペースで碧の話を止める・続ける、N で次へ、M で地図、Esc で閉じる。</p>
+  <p class="cred-all" style="line-height:2">床を押す＝そこへ歩く<br>作品を押す＝こびっとが話す（もう一度で札）<br>なぞる＝見回す<br>右上の地図＝部屋へ移る</p>
+  <p class="cred-all">キーボード＝W A S D・矢印で歩く、Q E で向きを変える、スペースでこびっとの話を止める・続ける、N で次へ、M で地図、Esc で閉じる。</p>
   <h2 style="margin-top:18px">出典とライセンス</h2>
   <div class="cred-all" id="credAll"></div>
   <p class="cred-all" style="margin-top:10px">© 2026 mitsulab. All rights reserved. この作品の文章・画像・音声・3D・プログラムの著作権は、別に示した他者の素材を除き mitsulab にあります。無断の複製・転載・改変と、AI の学習・生成への利用はお断りします（テキスト・データマイニングの権利を留保します）。<a href="https://mitsulab.jp/terms/#ai" target="_blank" rel="noopener">利用規約</a></p>
@@ -607,9 +604,9 @@ button#go,button#menu,button#bkX,a[href^="https://mitsulab.jp/x/58/"][target="_t
 <script>/* 碧の声の表（大きい）は、館が組み上がってから読む（2026-11-03 起動 2 秒） */addEventListener('load',function(){setTimeout(function(){var v=document.createElement('script');v.src='data/voice.js?v=20261211';v.onload=function(){window.__voiceReady&&__voiceReady()};v.onerror=function(){window.VOICE=window.VOICE||{};window.__voiceReady&&__voiceReady()};document.body.appendChild(v)},300)});</script>
 <script src="data/books.js" onerror="window.BOOKS=[]"></script>
 <script src="data/anim.js" onerror="window.ANIM=[]"></script>
-<script>if(location.protocol!=='file:'){var s=document.createElement('script');s.type='module';s.src='museum.js?v=20261228a';document.body.appendChild(s);}</script>
+<script>if(location.protocol!=='file:'){var s=document.createElement('script');s.type='module';s.src='museum.js?v=20261228d';document.body.appendChild(s);}</script>
 <noscript><p style="padding:20px">この博物館は JavaScript で動きます。</p></noscript>
-<p id="askLine"><b>森羅博物館</b>ここを出たら、空か足もとに、絵と同じ色を一つ探してみてください。<small>碧の案内をはじめる（音が出ます）</small></p>
+<p id="askLine"><b>森羅博物館</b>ここを出たら、空か足もとに、絵と同じ色を一つ探してみてください。<small>案内をはじめる（音が出ます）</small></p>
   <style>#askLine{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 196px);width:min(560px,calc(100vw - 40px));padding:8px 12px;background:rgba(14,11,8,.86);border:1px solid rgba(201,164,92,.45);border-radius:3px;box-sizing:border-box;margin:0;text-align:center;z-index:6;pointer-events:none;font:15px/1.8 var(--mu-serif,serif);letter-spacing:.06em;color:#f6efdf;text-shadow:0 0 2px #03060f,0 0 6px rgba(3,6,15,.95),0 1px 12px rgba(3,6,15,.85)}#askLine small{display:block;font-size:12px;opacity:.85;margin-top:4px}body.woke #askLine{display:none}@media (max-width:440px){body:not(.woke) #hint{display:none!important}}@media (max-width:440px){#askLine{top:calc(max(10px,env(safe-area-inset-top)) + 160px);font-size:14px}}</style>
 <style id="mu1225">/* 2026-12-25 画面の札を、館の中の札とそろえる：象牙の紙・濃い茶の字・真鍮の細い縁（黒い板と水色をやめる）。上の道具は大きく、言葉を添える */
 :root{--mu-ink:#2f2317;--mu-ink-2:#5c4a33;--mu-ink-3:#7a6750;--mu-aoi:#9a7434;--mu-aoi-2:#6b4d1c;--mu-panel:rgba(250,245,233,.985);--mu-line:rgba(158,122,60,.5);--mu-line-on:rgba(122,90,30,.9);--mu-blur:none}

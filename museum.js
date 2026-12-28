@@ -142,7 +142,7 @@ const PART = {
 };
 
 // ---------------------------------------------------------------- three の場
-const stage = $("stage"); stage.setAttribute("role", "img"); stage.setAttribute("aria-label", "館の中の 3D の眺め。操作は下のボタンと、碧のことばから");
+const stage = $("stage"); stage.setAttribute("role", "img"); stage.setAttribute("aria-label", "館の中の 3D の眺め。操作は下のボタンと、こびっとのことばから");
 // 色の出し方（2026-12-25）：建物（building.js の agx）と同じ、写真のようななだらかな肩を、碧・生きもの・書架の材にも使う
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace("vec3 CustomToneMapping( vec3 color ) { return color; }", `vec3 CustomToneMapping( vec3 c ) {
   c = mat3(.842479062, .042328242, .042375655, .0784336, .878468636, .0784336, .079223745, .079166127, .879142974) * max(c * toneMappingExposure, 0.); c = clamp((log2(max(c, 1e-10)) + 12.47393) / 16.5, 0., 1.); vec3 x = c * c, y = x * x;
@@ -471,7 +471,7 @@ function animTapped(it) {
   const n = new THREE.Vector3(0, 0, 1).applyQuaternion(it.g.quaternion), look = it.g.position.clone().setY(0), nar = innerWidth / innerHeight < .8, tw = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect;
   const stand = look.clone().addScaledVector(n, nar ? clamp((it.w / 2 + .51) / tw + .5, 3.8, 5.1) : 3.3);   /* 2026-11-30 スマホで碧と絵と釦が混み合った → 一歩引いて、出てくる生きものも画に入れる */
   // 2026-12-25 碧は絵の横に立つ（画面の右下に、背中だけが大きく切れて写っていた）。スマホは、生き物の札が右に出るので左
-  { const rx = n.z, rz = -n.x, sd = nar ? -1 : (A.pos.x - look.x) * rx + (A.pos.z - look.z) * rz > 0 ? 1 : -1, X = sd * (it.w / 2 + (nar ? .27 : .95)), Z = nar ? .5 : .7; A.goal = new THREE.Vector3(look.x + rx * X + n.x * Z, 0, look.z + rz * X + n.z * Z); A.look = look.clone(); }
+  { const rx = n.z, rz = -n.x, sd = nar ? -1 : (A.pos.x - look.x) * rx + (A.pos.z - look.z) * rz > 0 ? 1 : -1, X = sd * (it.w / 2 + (nar ? A3?.dai ? .13 : .27 : A3?.dai ? .62 : .95)), Z = nar ? .5 : .7; A.goal = new THREE.Vector3(look.x + rx * X + n.x * Z, 0, look.z + rz * X + n.z * Z); if (A3?.dai) A.goal.dai = 1; A.look = look.clone(); }
   const ox = OUTSIDE[it.a.id], acts = [["ついて行く", () => followAnim(it), true]].concat(ox ? [["外で会うなら", () => freeTalk([ox])]] : [], (innerWidth < 600 ? [] : [["札をひらく", () => k && openPanel(k, w)]]), [["自由に歩く", () => { A.goal = null; A.look = null; freeTalk(T.idle.free); }]]);   /* 2026-11-30 スマホは釦を 3 つにしぼる（札は 3D の札で読める） */
   goTo(stand, look, () => { const rel = bindCreatures([it]); followGaze(it); talk([L.work, L.come].filter(Boolean), acts).then(rel); });
 }
@@ -757,6 +757,7 @@ function explainBay(b) {
   seen.bays.add(b); explore.bay = b; keiIma = null; talkKind = "bay"; talkAt = { i: b.r.i, j: b.k.j }; hanasi = { k: b.k, x: me.pos.x, z: me.pos.z, t: 0 };
   const K = T.rooms[b.r.i].kei[b.k.j], narrow = innerWidth / innerHeight < .8, inv = new THREE.Vector3(me.pos.x, 0, me.pos.z).sub(b.center).applyAxisAngle(new THREE.Vector3(0, 1, 0), -b.facing);
   A.goal = new THREE.Vector3(aoiSideFor(Math.abs(inv.z), inv.x < -.8 ? (narrow ? .95 : 2.6) : (narrow ? -.95 : -2.6), narrow ? .8 : 1.4), 0, narrow ? .8 : 1.4).applyAxisAngle(new THREE.Vector3(0, 1, 0), b.facing).add(b.center);
+  if (A3?.dai) A.goal = kobiSpot(b, b.slots.reduce((a, c) => Math.abs(c.x - inv.x) < Math.abs(a.x - inv.x) ? c : a).x);
   A.look = b.center.clone();
   curActs = () => [["札をひらく", () => openPanel(b.k, b.slots[0]?.w), true], ...sotoAct(b), ["⏭", skipLine, false, "このことばをとばす"], ...(innerWidth < 600 ? [] : [["部屋をえらぶ", openMap]])];
   setActs(curActs()); $("guide").hidden = false; if ($("guide").classList.contains("folded")) fold(false);
@@ -1237,7 +1238,7 @@ function approach(bay, sl, then) {
   if (Math.hypot(me.pos.x - v.x, me.pos.z - v.z) < 1.2) { me.yaw += wrapA(Math.atan2(-(look.x - me.pos.x), -(look.z - me.pos.z)) - me.yaw); openPanel(bay.k, sl?.w); then?.(); return; }
   if (eNoHanasi() && hanasi.k !== bay.k) hanasiYame(null);   // ほかの絵へ歩き出したら、前の絵の話はやめる
   A.goal = new THREE.Vector3(aoiSideFor(Math.hypot(v.x - bay.center.x, v.z - bay.center.z), (sl?.x || 0) < -1 ? 1.1 : -1.25, 1.45), 0, 1.45).applyAxisAngle(new THREE.Vector3(0, 1, 0), bay.facing).add(bay.center);
-  A.look = look.clone(); A.point = 1; A.yoke = { look: A.look, t: 0, p: tonari(v, look, A.goal) };
+  A.look = look.clone(); A.point = 1; A.yoke = { look: A.look, t: 0, p: tonari(v, look, A.goal) }; if (A3?.dai) { A.goal = kobiSpot(bay, sl?.x || 0); A.yoke = null; }
   goTo(v, look, () => {
     if (then) { openPanel(bay.k, sl?.w); then(); return; }
     const line = T.work[workKey(bay, sl.w)];
@@ -1293,14 +1294,14 @@ const AOI3 = new URLSearchParams(location.search).get("aoi") !== "1"; let A3 = n
 const A = { pos: null, vel: new THREE.Vector3(), yaw: 0, sp: 0, k: 0, ph: 0, tk: 0, ws: 3, wsTo: .5, wsv: 0, tl: 14, tlT: null, tlS: 1, blink: 2, bt: -1, hip0: null, goal: null, look: null, point: 0, talkT: 0, springs: null, mouth: 0 };
 async function loadAoi3() {   // 行き先・話す中身・館の道すじはそのまま。体・顔・服・歩き方は、碧の部品が動かす
   try {
-    const { aoiHasi } = await import("./aoi_hasi.js?v=20261225c"), h = aoiHasi({ renderer, camera, groundY }); A3 = h; A.hold = true;
-    aoi = new THREE.Group(); aoi.visible = false; const hit = new THREE.Mesh(new THREE.CapsuleGeometry(.24, 1.1, 3, 8), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = .82; aoi.add(hit);   // 押したことを受けとるための、見えない形
+    const SYA = new URLSearchParams(location.search).get("aoi") === "3", { aoiHasi } = await import(SYA ? "./aoi_hasi.js?v=20261225c" : "./kobit/aoi_kobit.js?v=20261228g"), h = aoiHasi({ renderer, camera, groundY }); A3 = h; A.hold = true;   // 2026-12-28 本人「人とのインターフェイスはこびっとに統一して」：案内は、こびっとの碧。?aoi=3 で写実の碧
+    aoi = new THREE.Group(); aoi.visible = false; const hit = new THREE.Mesh(new THREE.CapsuleGeometry(.24, 1.1, 3, 8), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = .82; if (h.root) { hit.scale.setScalar(h.takasa / 1.62); hit.position.y = h.takasa / 2; h.hito(camera.position); aoi.add(h.root); AGAP = .36; } aoi.add(hit);   // 押したことを受けとるための、見えない形
     await h.ready; AM = h.M; A.head = { getWorldPosition: v => v.copy(h.atama() || A.pos) }; aoiJump(); scene.remove(faceStub); scene.add(aoi); A.hold = false; A.fade = 1; window.__aoi = { aoi, A, h }; return true;
   } catch (e) { console.info("立体の碧を、前の碧に替えます：", e?.message ?? e); A3 = null; AM = null; aoi = null; renderer.resetState(); return false; }
 }
 function a3Tick(dt, wt, watching, lookWork) {   // 見る先・手をひらいて示す・生き物を指にとまらせる・笑み・まわりの明るさ
   const live = !RM, P = AM.pos, tomaru = !!(live && wt && !wt.ret && CR_PERCH.has(wt.style) && (wt.ph === 2 || wt.ph === 3 || wt.landed));
-  aoi.position.set(P.x, groundY(P.x, P.z), P.z);
+  aoi.position.set(P.x, groundY(P.x, P.z), P.z); A3.dai?.(!!A.daiP && Math.hypot(P.x - A.daiP.x, P.z - A.daiP.z) < .2);
   if (tomaru !== !!A.tomari) { A.tomari = tomaru; if (tomaru) A3.tomaru(() => EX?.watch?.()?.pos, 3.2); else A3.tomaru(null); }
   if (!tomaru) { if (lookWork) A3.miru(_amLook.set(A.look.x, (A.look.miy || 1.5) + groundY(A.look.x, A.look.z), A.look.z), .5); else if (watching) A3.miru(_amLook.copy(wt.pos), .5); }
   if (A.talkT < .4) A._pted = false;
@@ -1346,9 +1347,12 @@ async function loadAoi() {
       // 11-03：テクスチャ・シェーダー・影を少しずつ（faceStub が碧の顔の光の代わりに居るまま組む）
   } catch (e) { console.warn("碧の姿を読み込めませんでした（声と字幕で案内します）：", e?.message ?? e); }
 }
+// こびっとの碧は背が低い。作品の前では、絵の下の腰板の前で、踏み台に上がる（2026-12-28）。kd＝絵から見た左右、x＝その絵の場所
+let AGAP = 1.3;
+const kobiSpot = (bay, x) => Object.assign(new THREE.Vector3(x + (x > 1 ? 1 : -1) * (innerWidth / innerHeight < .8 ? .36 : 1.3), 0, .42).applyAxisAngle(new THREE.Vector3(0, 1, 0), bay.facing).add(bay.center), { dai: 1, kara: new THREE.Vector3(x + (x > 1 ? 1 : -1) * 2.1, 0, 1.1).applyAxisAngle(new THREE.Vector3(0, 1, 0), bay.facing).add(bay.center) });
 function safeSpot(p) {   // 通れる所へ寄せる（壁の中・壁ぎわ・台の上の目的地を、いちばん近い通れる点に）
-  if (walkable(p.x, p.z, 1.3)) return p;
-  for (let r = .3; r <= 3.6; r += .3) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; if (walkable(x, z, 1.3)) return new THREE.Vector3(x, 0, z); }
+  if (walkable(p.x, p.z, AGAP)) return p;
+  for (let r = .3; r <= 3.6; r += .3) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; if (walkable(x, z, AGAP)) return new THREE.Vector3(x, 0, z); }
   return new THREE.Vector3(me.pos.x, 0, me.pos.z);
 }
 function inView(p) { const v = new THREE.Vector3(p.x, 1.2, p.z).project(camera); return Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && v.z < 1; }
@@ -1368,6 +1372,7 @@ function followSpot() {
         const narrow = innerWidth / innerHeight < .8, inv = new THREE.Vector3(me.pos.x, 0, me.pos.z).sub(k.bay.center).applyAxisAngle(new THREE.Vector3(0, 1, 0), -k.bay.facing);
         const sx = narrow ? (inv.x < -1 ? .95 : -.95) : (inv.x < -.8 ? 2.3 : -2.3), sz = narrow ? 1.35 : 1.75;
         const q = new THREE.Vector3(sx, 0, sz).applyAxisAngle(new THREE.Vector3(0, 1, 0), k.bay.facing).add(k.bay.center).setY(0);
+        if (A3?.dai && inv.z < 3.6) { const sl = k.bay.slots.reduce((a, b) => Math.abs(b.x - inv.x) < Math.abs(a.x - inv.x) ? b : a); return kobiSpot(k.bay, sl.x); }
         if (Math.hypot(q.x - me.pos.x, q.z - me.pos.z) > 1.6) return q;
       }
     }
@@ -1376,7 +1381,7 @@ function followSpot() {
   const narrow = innerWidth / innerHeight < .8, lib_ = space === "library", F = lib_ ? (narrow ? 1.6 : 1.0) : narrow ? 3.9 : 3.4, X = lib_ ? (narrow ? 1.1 : 1.8) : narrow ? .78 : 1.7;   /* 2026-11-23 スマホで碧が中央の台に重なり地図の札が隠れた → 少し右へ（全身は画面に入る） */   /* 2026-11-22 PC で押したあと操作の帯と「たたむ」が碧の腰に重なった → 右へ（1.25→1.7） */   /* 2026-11-22 スマホで押して進むと碧の真後ろに寄り、髪が画面の右をふさいだ → 進む道からもう少し右へ */   /* 2026-11-22 PC で碧の足もとが切れ気味 → 少し奥に */   /* 2026-11-22 スマホで右端に寄っていた */
   const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), rx = -fz, rz = fx;
   let x = me.pos.x + fx * F + rx * X, z = me.pos.z + fz * F + rz * X;
-  for (let k = 0; k < 6 && !walkable(x, z, 1.3); k++) { x = (x + me.pos.x) / 2; z = (z + me.pos.z) / 2; }
+  for (let k = 0; k < 6 && !walkable(x, z, AGAP); k++) { x = (x + me.pos.x) / 2; z = (z + me.pos.z) / 2; }
   return new THREE.Vector3(x, 0, z);
 }
 function aoiTick(dt) {
@@ -1389,13 +1394,14 @@ function aoiTick(dt) {
   // 人が離れていったら、案内の目的地を捨てて人について行く（案内中・話している途中はのぞく）
   const saki = me.path.at(-1);   // 人が、碧の目的地のほうへ歩いている途中なら、待つ
   if (A.goal && !(tour.on && !tour.susp) && !SP.resolve && Math.hypot(me.pos.x - A.pos.x, me.pos.z - A.pos.z) > 9 && !(saki && Math.hypot(saki.x - A.goal.x, saki.z - A.goal.z) < 7)) { A.goal = null; A.look = null; A.point = 0; }
-  const goal = safeSpot(A.goal || followSpot());
+  const goal0 = A.goal || followSpot(), goal = safeSpot(goal0); A.daiP = goal0.dai ? goal : null;
+  if (goal0.kara && Math.hypot(goal.x - A.pos.x, goal.z - A.pos.z) > 2.2 && !inView(A.pos) && !inView(goal0.kara)) { A.pos.copy(safeSpot(goal0.kara)); A.vel.set(0, 0, 0); A.wp = null; A3.oku(A.pos.x, A.pos.z, A.yaw); }   // 見えない所で遅れていたら、すぐ横から出てくる
   if (A.pos.distanceTo(goal) > 14) { A.pos.copy(goal); A.vel.set(0, 0, 0); A.calm = 1.2; A.wp = null; }
   A.repath = (A.repath || 0) - dt;
-  if (!A.wp || A.repath <= 0 || !A.goalKey || A.goalKey.distanceTo(goal) > .8) { A.wp = route(goal, false, A.pos, true).map(p => p.setY(0)); A.goalKey = goal.clone(); A.repath = .7; }
+  if (!A.wp || A.repath <= 0 || !A.goalKey || A.goalKey.distanceTo(goal) > .8) { A.wp = (A.daiP && Math.hypot(goal.x - A.pos.x, goal.z - A.pos.z) < 2.4 ? [goal.clone()] : route(goal, false, A.pos, true)).map(p => p.setY(0)); A.goalKey = goal.clone(); A.repath = .7; }
   while (A.wp.length > 1 && Math.hypot(A.wp[0].x - A.pos.x, A.wp[0].z - A.pos.z) < .7) A.wp.shift();
   const tgt = A.wp[0] || goal;
-  const w = A.goal ? 4.2 : 3.4, n = Math.max(1, Math.ceil(dt / .02)), h = dt / n, vmax = 1.35;   // 2026-10-14 本人「碧の歩き方がおかしい」：毎秒 2.6 m では歩きの脚が届かず（足と目標のずれ最大 82 cm）、すべって腰が沈み、髪が逆立っていた → 歩行の上限を毎秒 1.35 m に設定（遅れたら、止まったときに追いつく）
+  const w = A.goal ? 4.2 : 3.4, n = Math.max(1, Math.ceil(dt / .02)), h = dt / n, vmax = A3?.dai ? 2.1 : 1.35;   // 2026-10-14 本人「碧の歩き方がおかしい」：毎秒 2.6 m では歩きの脚が届かず（足と目標のずれ最大 82 cm）、すべって腰が沈み、髪が逆立っていた → 歩行の上限を毎秒 1.35 m に設定（遅れたら、止まったときに追いつく）
   // 進めないことの見張り
   const dGoal = Math.hypot(goal.x - A.pos.x, goal.z - A.pos.z);
   if (A.yoke) { const y = A.yoke; if (!A.goal || A.look !== y.look) A.yoke = null; else if (!me.path.length && ((y.t += dt * (dGoal < .6 ? 1 : .35)) > 3)) { if (y.p) { A.goal = y.p; A.point = 0; } A.yoke = null; } }   // 指して見せたら、となりへ
@@ -1414,11 +1420,11 @@ function aoiTick(dt) {
   let yx = 0, yz = 0; { const qx = A.pos.x - me.pos.x, qz = A.pos.z - me.pos.z, qd = Math.hypot(qx, qz), hk = me.path[0];
     const qr = me.speed > .3 ? 1.35 : .85; if (qd < qr && qd > .01) { const f = (qr - qd) * 5; let ux = qx / qd, uz = qz / qd; if (hk && me.speed > .3) { const l = Math.hypot(hk.x - me.pos.x, hk.z - me.pos.z) || 1, lx = -(hk.z - me.pos.z) / l, lz = (hk.x - me.pos.x) / l, c = qx * lx + qz * lz, sg = (Math.abs(c) > .06 ? c : (goal.x - me.pos.x) * lx + (goal.z - me.pos.z) * lz) >= 0 ? 1 : -1; ux = lx * sg; uz = lz * sg; } yx = ux * f; yz = uz * f; } }
   for (let i = 0; i < n; i++) {
-    const ax = w * w * (tgt.x - A.pos.x) - 2 * w * A.vel.x, az = w * w * (tgt.z - A.pos.z) - 2 * w * A.vel.z, an = Math.hypot(ax, az), ak = Math.min(1, 1.1 / Math.max(an, 1e-6));
+    const ax = w * w * (tgt.x - A.pos.x) - 2 * w * A.vel.x, az = w * w * (tgt.z - A.pos.z) - 2 * w * A.vel.z, an = Math.hypot(ax, az), ak = Math.min(1, (A3?.dai ? 3 : 1.1) / Math.max(an, 1e-6));
     A.vel.x += (ax * ak + yx) * h; A.vel.z += (az * ak + yz) * h;
     const m = Math.hypot(A.vel.x, A.vel.z); if (m > vmax) { A.vel.x *= vmax / m; A.vel.z *= vmax / m; }
     const nx = A.pos.x + A.vel.x * h, nz = A.pos.z + A.vel.z * h;
-    if (walkable(nx, nz, 1.3) || !walkable(A.pos.x, A.pos.z, 1.3)) { A.pos.x = nx; A.pos.z = nz; } else { A.vel.multiplyScalar(.5); }
+    if (walkable(nx, nz, AGAP) || !walkable(A.pos.x, A.pos.z, AGAP)) { A.pos.x = nx; A.pos.z = nz; } else { A.vel.multiplyScalar(.5); }
   }
   A.sp += (Math.hypot(A.vel.x, A.vel.z) - A.sp) * ease(dt, 5);
   const toCam = Math.atan2(me.pos.x - A.pos.x, me.pos.z - A.pos.z);
@@ -1635,7 +1641,7 @@ async function walkToKei(j, tk) {
   const r = rooms[tour.room], k = r.kei[j], bay = k.bay, rep = bay.slots[0];
   const narrow = innerWidth / innerHeight < .8;
   const UP = new THREE.Vector3(0, 1, 0), sd = new THREE.Vector3(A.pos.x, 0, A.pos.z).sub(bay.center).applyAxisAngle(UP, -bay.facing).x > .3 ? 1 : -1;   // 2026-12-25：碧のいる側に立つ（いつも左だと、向かいの壁から回りこむあいだ、画面の外にいた）。くぎりの衝立にも重ならない
-  A.goal = new THREE.Vector3(sd * (narrow ? .95 : 2.3), 0, narrow ? 1.35 : 1.75).applyAxisAngle(UP, bay.facing).add(bay.center);
+  A.goal = new THREE.Vector3(sd * (narrow ? .95 : 2.3), 0, narrow ? 1.35 : 1.75).applyAxisAngle(UP, bay.facing).add(bay.center); if (A3?.dai) A.goal = kobiSpot(bay, 0);
   A.look = new THREE.Vector3(rep?.x || 0, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), bay.facing).add(bay.center); A.point = 0;
   const stand = new THREE.Vector3(sd * (narrow ? .2 : .8), 0, narrow ? 5.6 : 4.4).applyAxisAngle(UP, bay.facing).add(bay.center);
   const lookAt = new THREE.Vector3(sd * (narrow ? .2 : .8), 0, 0).applyAxisAngle(UP, bay.facing).add(bay.center);
@@ -1888,16 +1894,16 @@ function credits() {
   return `<p>つくり：<a href="https://mitsulab.jp" target="_blank" rel="noopener">mitsulab（mitsulab.jp）</a>。お問い合わせは official@mitsulab.jp へ。</p><p>学校の授業で、教室の画面に映して使ってかまいません（作品の権利の表示は、作品の札のとおり）。めやすは、広間だけなら 2 分、一部屋なら 10 分ほど。</p><h3>展示の中身</h3><ul><li>mitsulab の連作《森羅百景》のデータです（森羅百景の ${M.count.all_kei} 景のうち、絵と文学のある ${M.count.kei} 景・作品 ${M.count.works} 点〈図版と写真 ${M.count.img}・文学の引用 ${M.count.bun}〉）。</li>
   <li>図版は保護期間の満了した美術作品（各館のオープンアクセス・CC0／パブリックドメイン）と、Wikimedia Commons の CC の写真です。</li><li><details class="licd"><summary>＋ 権利の内訳</summary>${Object.entries(lic).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k)} ${v}`).join("・")}。</details></li>
   <li>一点ごとの題・作者・所蔵・権利・元のページは、作品の札と、各作品の小さな札に出しています。</li><li><b>CC BY-SA の写真と録音は、この画面の中だけで使います。</b></li></ul>
-  <h3>企画展「絵から出てくる生きもの」</h3><p>円堂の ${EX.items.length} 点と、部屋の中の絵の ${EX.roomItems.length} 点（碧がその絵の話をしているあいだ、抜け出てきます）は、CC0／パブリックドメインの作品だけから選び、mitsulab が生きものを切り抜いて、元の絵からその部分を消し（まわりの色でふさぐ）、3D の中で動かしています（作り変え）。元の作品の題・作者・所蔵・権利は、絵の下の札と「札をひらく」で。</p>
+  <h3>企画展「絵から出てくる生きもの」</h3><p>円堂の ${EX.items.length} 点と、部屋の中の絵の ${EX.roomItems.length} 点（こびっとがその絵の話をしているあいだ、抜け出てきます）は、CC0／パブリックドメインの作品だけから選び、mitsulab が生きものを切り抜いて、元の絵からその部分を消し（まわりの色でふさぐ）、3D の中で動かしています（作り変え）。元の作品の題・作者・所蔵・権利は、絵の下の札と「札をひらく」で。</p>
   <h3>生きものの鳴き声（絵から出ているとき・さわったとき）</h3><ul>${[...new Set(Object.values(CALLS))].map(c => `<li>${esc(c.label)}：${esc(c.who)}・${licHTML(c.lic, c.licurl)}・<a href="${esc(c.page)}" target="_blank" rel="noopener">元のファイル</a>（改変＝一部を切り出し・音量）</li>`).join("")}</ul>
   <h3>生きものの動きの音（羽ばたき・水音・足音）</h3><ul>${Object.values(SFX).map(c => `<li>${esc(c.label)}：${esc(c.who)}（Freesound）・${licHTML(c.lic, c.licurl)}・<a href="${esc(c.page)}" target="_blank" rel="noopener">元のファイル</a>（改変＝一部を切り出し・モノラル・音量）</li>`).join("")}</ul>
   <p>雀はフィンランド、雁はオランダで録られた声、燕は北米の亜種の声です（日本で録られた商用可の録音が見つからなかったため）。蝶・蜻蛉・鯉・野うさぎは声を出さないので、動きの音だけにしています。</p>
   <h3>生きものの札のひとこと</h3><p>和名・学名と、図鑑の基本の範囲の一文。日本語版ウィキペディアの各項目（スズメ・ツバメ・ウグイス・マガン・白鷺・チョウ・トンボ・コイ・ノウサギ属）で、2026-10-09 に確かめました。</p>
   <h3>部屋の音と音楽</h3><ul>${ambHTML}</ul>
   <p>景の音（${snd.size} 本）は mitsulab が録ったものではなく、Wikimedia Commons で公開されている他の人の野外録音です。録音者・録音地・権利は景の札に出します。</p>
-  <h3>碧の声</h3><p>VOICEVOX:冥鳴ひまり（前もって声にした一文ずつ。話したことばは字幕にそのまま出します）。碧の言葉は、森羅百景の解説・作品の表・録音の台帳からだけ組んだ事実と、新しい事実を入れない雑談でできています。話したことは保存しません（端末に覚えるのは、設定と、最後に立っていた場所だけ）。</p>
+  <h3>こびっとの声</h3><p>VOICEVOX:冥鳴ひまり（前もって声にした一文ずつ。話したことばは字幕にそのまま出します）。こびっとの言葉は、森羅百景の解説・作品の表・録音の台帳からだけ組んだ事実と、新しい事実を入れない雑談でできています。話したことは保存しません（端末に覚えるのは、設定と、最後に立っていた場所だけ）。</p>
   <h3>こびっと</h3><p>絵の前で、ひとこと言うのは「タネ」。はじめて出会うものに、いちばんに気づく子です。押すと、もうひとこと。<a href="https://mitsulab.jp/kobit/#tane" target="_blank" rel="noopener">こびっと図鑑</a>に、なかまがいます。ひとことは、こびっとの感じ方で、作品の解説ではありません。</p>
-  <h3>館のつくり</h3><p>建物の形と、壁や床に当たる光、木目・大理石の模様・絨毯の文様は、mitsulab が計算で作っています。写真を使っているのは、石の肌：Poly Haven「<a href="https://polyhaven.com/a/marble_01" target="_blank" rel="noopener">Marble 01</a>」、漆喰：「<a href="https://polyhaven.com/a/white_plaster_02" target="_blank" rel="noopener">White Plaster 02</a>」、絨毯の毛足：「<a href="https://polyhaven.com/a/rough_linen" target="_blank" rel="noopener">Rough Linen</a>」、部屋の窓の外の景色：「<a href="https://polyhaven.com/a/autumn_forest_01" target="_blank" rel="noopener">Autumn Forest 01</a>」「<a href="https://polyhaven.com/a/misty_pines" target="_blank" rel="noopener">Misty Pines</a>」「<a href="https://polyhaven.com/a/ninomaru_teien" target="_blank" rel="noopener">Ninomaru Teien</a>」「<a href="https://polyhaven.com/a/snowy_forest_path_01" target="_blank" rel="noopener">Snowy Forest Path 01</a>」「<a href="https://polyhaven.com/a/mossy_forest" target="_blank" rel="noopener">Mossy Forest</a>」「<a href="https://polyhaven.com/a/nagoya_wall_path" target="_blank" rel="noopener">Nagoya Wall Path</a>」「<a href="https://polyhaven.com/a/lakeside_night" target="_blank" rel="noopener">Lakeside Night</a>」「<a href="https://polyhaven.com/a/sunset_meadow_path" target="_blank" rel="noopener">Sunset Meadow Path</a>」（どれも CC0）。碧の 3D の姿は © mitsulab（この作品の中で表示するためだけに置いています。持ち出し・再配布はできません）。碧の動きの一部は、<a href="http://mocap.cs.cmu.edu/" target="_blank" rel="noopener">CMU Graphics Lab Motion Capture Database</a>（NSF EIA-0196217 の支援でつくられた）をもとにしています。表示の道具は three.js と three-vrm（MIT）。韓国語の字は Noto Serif KR（SIL Open Font License 1.1）の、使う字だけの写しで出しています。</p>`;
+  <h3>館のつくり</h3><p>建物の形と、壁や床に当たる光、木目・大理石の模様・絨毯の文様は、mitsulab が計算で作っています。写真を使っているのは、石の肌：Poly Haven「<a href="https://polyhaven.com/a/marble_01" target="_blank" rel="noopener">Marble 01</a>」、漆喰：「<a href="https://polyhaven.com/a/white_plaster_02" target="_blank" rel="noopener">White Plaster 02</a>」、絨毯の毛足：「<a href="https://polyhaven.com/a/rough_linen" target="_blank" rel="noopener">Rough Linen</a>」、部屋の窓の外の景色：「<a href="https://polyhaven.com/a/autumn_forest_01" target="_blank" rel="noopener">Autumn Forest 01</a>」「<a href="https://polyhaven.com/a/misty_pines" target="_blank" rel="noopener">Misty Pines</a>」「<a href="https://polyhaven.com/a/ninomaru_teien" target="_blank" rel="noopener">Ninomaru Teien</a>」「<a href="https://polyhaven.com/a/snowy_forest_path_01" target="_blank" rel="noopener">Snowy Forest Path 01</a>」「<a href="https://polyhaven.com/a/mossy_forest" target="_blank" rel="noopener">Mossy Forest</a>」「<a href="https://polyhaven.com/a/nagoya_wall_path" target="_blank" rel="noopener">Nagoya Wall Path</a>」「<a href="https://polyhaven.com/a/lakeside_night" target="_blank" rel="noopener">Lakeside Night</a>」「<a href="https://polyhaven.com/a/sunset_meadow_path" target="_blank" rel="noopener">Sunset Meadow Path</a>」（どれも CC0）。こびっとの 3D の姿は © mitsulab（この作品の中で表示するためだけに置いています。持ち出し・再配布はできません）。碧の動きの一部は、<a href="http://mocap.cs.cmu.edu/" target="_blank" rel="noopener">CMU Graphics Lab Motion Capture Database</a>（NSF EIA-0196217 の支援でつくられた）をもとにしています。表示の道具は three.js と three-vrm（MIT）。韓国語の字は Noto Serif KR（SIL Open Font License 1.1）の、使う字だけの写しで出しています。</p>`;
 }
 $("credAll").innerHTML = credits();
 $("menuBtn").onclick = () => { closeAll(); $("menu").hidden = false; };
@@ -1916,7 +1922,7 @@ document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => { $(b.d
 document.querySelectorAll(".sheet").forEach(s => s.addEventListener("click", e => { if (e.target === s) s.hidden = true; }));
 function anySheet() { return ["map", "list", "menu"].some(id => !$(id).hidden) || !$("zoom").hidden || mode !== "walk"; }
 function closeAll() { for (const id of ["map", "list", "menu"]) $(id).hidden = true; $("zoom").hidden = true; closePanel(); }
-function fold(on) { if (!on) SP.autoFolded = false; const g = $("guide"); g.classList.toggle("folded", on); on ? (g.setAttribute("role", "button"), g.setAttribute("tabindex", "0"), g.title = "碧のことばをひらく") : (g.removeAttribute("role"), g.removeAttribute("tabindex"), g.title = ""); $("guideFold").textContent = on ? "字幕をひらく" : "字幕をたたむ";   /* 2026-11-23 「たたむ」だけでは何をたたむか分かりにくい */ $("guideFold").setAttribute("aria-expanded", String(!on)); }
+function fold(on) { if (!on) SP.autoFolded = false; const g = $("guide"); g.classList.toggle("folded", on); on ? (g.setAttribute("role", "button"), g.setAttribute("tabindex", "0"), g.title = "こびっとのことばをひらく") : (g.removeAttribute("role"), g.removeAttribute("tabindex"), g.title = ""); $("guideFold").textContent = on ? "字幕をひらく" : "字幕をたたむ";   /* 2026-11-23 「たたむ」だけでは何をたたむか分かりにくい */ $("guideFold").setAttribute("aria-expanded", String(!on)); }
 $("guideFold").onclick = e => { e.stopPropagation(); fold(!$("guide").classList.contains("folded")); };
 $("guide").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && $("guide").classList.contains("folded")) { e.preventDefault(); e.stopPropagation(); fold(false); setActs(curActs()); } });
 $("guide").addEventListener("click", () => { if ($("guide").classList.contains("folded")) { fold(false); setActs(curActs()); } });
@@ -1957,7 +1963,7 @@ function showHint() {
 let woke = false;
 const OTO_EARLY = new URLSearchParams(location.search).get("mode") === "oto";
 // はじめの合図（2026-10-14 11 人：はじめの画面に「押すとはじまる」の合図がなかった）
-const startCue = (() => { const d = document.createElement("div"); d.id = "startCue"; d.setAttribute("aria-hidden", "true"); d.innerHTML = "<span style=\"display:block;font-size:1.05em;margin-bottom:4px\">ここを出たら、空か足もとに、絵と同じ色を一つ探してみてください。</span><small class=\"cueSub\">画面を押すと、碧の案内がはじまります（音が出ます）</small>";   /* 2026-11-22 問いを押す前から見せる */ const g = document.querySelector("#guide .txt"); g ? g.insertBefore(d, g.firstChild) : document.body.appendChild(d); return d; })();
+const startCue = (() => { const d = document.createElement("div"); d.id = "startCue"; d.setAttribute("aria-hidden", "true"); d.innerHTML = "<span style=\"display:block;font-size:1.05em;margin-bottom:4px\">ここを出たら、空か足もとに、絵と同じ色を一つ探してみてください。</span><small class=\"cueSub\">画面を押すと、こびっとの案内がはじまります（音が出ます）</small>";   /* 2026-11-22 問いを押す前から見せる */ const g = document.querySelector("#guide .txt"); g ? g.insertBefore(d, g.firstChild) : document.body.appendChild(d); return d; })();
 function wake() {   // はじめて押したとき：音の仕組みを立て、碧がひとこと
   if (woke || mode !== "walk") return; woke = true; startCue.remove(); document.body.classList.add("woke");
   AUD.init(); AUD.zone(ambOf(zone.key)); $("guide").hidden = false; const aoiStanding = aoi?.visible && A.fade >= 1; if (!aoiStanding) aoiJump();   // もう立っていれば、跳ばさない（2026-10-14）

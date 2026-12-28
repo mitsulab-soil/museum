@@ -2,7 +2,7 @@
 
 mitsulab の連作《森羅百景》の作品を、3D の館で見る・読むためのページです。
 
-- **森羅博物館を巡る**：玄関から歩いて円堂へ。八つの部屋（つち・あめ・かぜ・ゆき・いきもの・やさい・つき・たいよう）に入るたび、光と音が変わります。気になる作品の前で立ち止まると、案内役の碧（あおい）が声で話します（字幕つき）。
+- **森羅博物館を巡る**：玄関から歩いて円堂へ。八つの部屋（つち・あめ・かぜ・ゆき・いきもの・やさい・つき・たいよう）に入るたび、光と音が変わります。気になる作品の前で立ち止まると、案内役のこびっと、碧（あおい）が声で話します（字幕つき）。
 - **書架の間で読む**：円堂の玄関から入って左手の扉の奥の一室。書架の本を手にとると、読書の机で見開きの本になって読めます。
 - **音で巡る館**：<https://mitsulab-soil.github.io/museum/?mode=oto>（画面を見なくても、声と音とボタン五つで巡れます）。
 
@@ -21,7 +21,7 @@ mitsulab の連作《森羅百景》の作品を、3D の館で見る・読む�
 - 絵から出る生きものの鳴き声：Wikimedia Commons の録音（ウグイス＝nnn・CC BY 2.1 JP／ツバメ＝Justin Wasack・CC BY 3.0／ダイサギ＝Stanislas Wroza・CC BY 4.0／マガン＝Joost van Bruggen〈xeno-canto XC432936・オランダで録音〉・CC BY-SA 4.0 <https://creativecommons.org/licenses/by-sa/4.0/>）、Freesound の録音（スズメ＝Yle Arkisto・CC BY 4.0）。改変＝切り出し・音量。
 - 生きものの動きの音（羽ばたき・水音・足音）：Freesound の CC0 の録音（XfiXy8／Clusman／Kinoton／TRP／RatBird／kylecutsfilms／nmscher／Nightflame）。改変＝切り出し・モノラル・音量・一部は高さを変えた。
 - 生きものの札のひとこと：日本語版ウィキペディアの各項目（スズメ・ツバメ・ウグイス・マガン・白鷺・チョウ・トンボ・コイ・ノウサギ属）で確かめた、図鑑の基本の範囲の一文。
-- 碧の 3D の姿：© mitsulab（このページの中で表示するためだけに置いています。持ち出し・再配布はできません）。動きの一部は CMU Graphics Lab Motion Capture Database（<http://mocap.cs.cmu.edu/>。NSF EIA-0196217 の支援でつくられた）をもとにしています。
+- こびっとの 3D の姿：© mitsulab（このページの中で表示するためだけに置いています。持ち出し・再配布はできません）。動きの一部は CMU Graphics Lab Motion Capture Database（<http://mocap.cs.cmu.edu/>。NSF EIA-0196217 の支援でつくられた）をもとにしています。
 - 表示の道具：three.js・three-vrm（MIT）。
 - 韓国語の字の書体：Noto Serif KR（SIL Open Font License 1.1）を使う字だけに絞った写し。
 - 書架の間の『観天望気』は、mitsulab が典拠を当たって書いたことばの本です（●根拠あり／◐部分的／○伝承のしるしつき）。
