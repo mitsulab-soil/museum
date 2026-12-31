@@ -206,6 +206,8 @@ void main() {
 const FS = [FS_ISI, FS_DAI, FS_KI, FS_KIN, FS_JUT, FS_HI];
 
 // 素材を読む：index.html の頭で読み始めた物を受けとる。混んだ機械では、まれに中身が途中で切れるので、少しあけて読み直す（2026-12-25）
+// 頁の頭で荷ほどきまで済ませた物（一度だけ渡す）。無ければ null
+async function sakidori(u) { const p = window.__toku?.[u]; if (!p) return null; delete window.__toku[u]; try { const r = await p; if (window.__saki) delete window.__saki[u]; return r; } catch (e) { return null; } }
 export async function toru(u) {
   const s = globalThis.__saki?.[u]; if (s) { delete globalThis.__saki[u]; try { return await s; } catch (e) { /* 下で読み直す */ } }
   for (let i = 0; ; i++) { try { const r = await fetch(u, i ? { cache: 'reload' } : {}); if (!r.ok) throw new Error(u + ' ' + r.status); return await r.blob(); } catch (e) { if (i > 3) throw e; await new Promise(f => setTimeout(f, 200 << i)); } }
@@ -226,7 +228,7 @@ export function building({ P = 'bld/', renderer, sp = false, rooms, v = '', half
   const sd = new T.Vector3(-HI.to[0], YO, -HI.to[1]).normalize();
   const px = (r, g, b) => { const t = new T.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; }, kuro = px(90, 90, 90), siro = px(255, 255, 255), nasi = new T.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); nasi.needsUpdate = true;
   const com = { uG: { value: uG }, uK: { value: uK }, uT: { value: 0 }, uAka: { value: 1 }, uTM: { value: 1 }, uKu: { value: .0065 }, uFog: { value: new T.Color(0x6b5a45) }, uFogD: { value: new T.Vector2(26, 120) }, uSd: { value: sd }, uSc: { value: HI.c.clone() }, uSp: { value: new T.Vector3(HI.to[0], HI.to[1], 1) }, uEw: { value: 1024 }, tF: { value: siro }, tM: { value: nasi }, uMr: { value: new T.Vector3(1, 1, 0) }, uIsi: { value: new T.Vector3(1.06, 1.02, .94) }, uTen: { value: new T.Vector3(.48, .37, .22) }, uAo: { value: new T.Vector4(0, 0, 0, 0) }, uAoE: { value: new T.Vector3(.5, .5, .5) }, uKr: { value: new T.Vector4(-9, 0, 0, 0) }, uKa: { value: new T.Vector4(1, 1, 0, 0) }, uKb: { value: new T.Vector3(1, 1, 1) }, uTu: { value: new T.Vector4(0, 1, 0, 0) }, uMd: { value: new T.Vector4(0, 0, 0, 0) }, uSk: { value: 1 }, uMc: { value: new T.Vector3(1, 1, 1) }, tKo: { value: siro } };
-  const img = async (n, o = {}) => { const b = await toru(P + n + v), i = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); const t = new T.Texture(i); t.flipY = false; t.wrapS = t.wrapT = o.rep ? T.RepeatWrapping : T.ClampToEdgeWrapping; t.anisotropy = o.ani || 1; t.minFilter = T.LinearMipmapLinearFilter; if (o.gray) t.format = T.RedFormat; if (o.srgb) t.colorSpace = T.SRGBColorSpace; t.userData.w = i.width; t.needsUpdate = true; t.onUpdate = () => { i.close?.(); t.onUpdate = null; }; return t; };
+  const img = async (n, o = {}) => { const i = await sakidori(P + n + v) || await createImageBitmap(await toru(P + n + v), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); const t = new T.Texture(i); t.flipY = false; t.wrapS = t.wrapT = o.rep ? T.RepeatWrapping : T.ClampToEdgeWrapping; t.anisotropy = o.ani || 1; t.minFilter = T.LinearMipmapLinearFilter; if (o.gray) t.format = T.RedFormat; if (o.srgb) t.colorSpace = T.SRGBColorSpace; t.userData.w = i.width; t.needsUpdate = true; t.onUpdate = () => { i.close?.(); t.onUpdate = null; }; return t; };
   const Ne = { hiro: { value: new T.Vector4(6, 6, 6, 6) }, heya: { value: new T.Vector4(6, 6, 6, 6) }, syoka: { value: new T.Vector4(6, 6, 6, 6) } };   // 画の割り戻しの倍率（組ごと。akari.json）
   const mat = (k, n, hiro, syo_ = n === 'syoka') => new T.ShaderMaterial({ name: `館${k}${n}`, vertexShader: VS, fragmentShader: FS0 + FS[k], defines: { TAPS: sp ? 3 : 7 }, toneMapped: false, uniforms: { ...com, tL: { value: kuro }, tE: { value: kuro }, tA: { value: kuro }, tB: { value: kuro }, uNor: { value: new T.Vector4(6, 6, 6, 6) }, uNe: hiro ? Ne.hiro : syo_ ? Ne.syoka : Ne.heya, uHiro: { value: hiro ? 1 : syo_ ? -1 : 0 } } });
   // 形を読む
@@ -267,7 +269,7 @@ export function building({ P = 'bld/', renderer, sp = false, rooms, v = '', half
   const kake = f => { for (const k in st.M) st.M[k].material.forEach((m, i) => f(m, st.M[k].userData.kumi[i], k)); };
   async function yomu() {
     const e = sp ? '_s' : '';
-    const kb = (async () => { const b = await toru(P + 'kata.bin.gz' + v); return new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })();
+    const kb = (async () => { const z = await sakidori(P + 'kata.bin.gz' + v); if (z) return z; const b = await toru(P + 'kata.bin.gz' + v); return new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })();
     const S = { dairi: img(`dairi${e}.webp`, { rep: 1, ani: ANI }), isi: img('isi_c.webp', { srgb: 1, ani: ANI }), ki: img(`ki${e}.webp`, { rep: 1, ani: ANI, gray: 1 }), koma: img(`koma${e}.webp`, { rep: 1, ani: ANI }) };
     const Lq = Object.fromEntries(Object.keys(OKI).filter(k => k !== 'syoka').map(k => [k, img(`hika_${k}${e}.webp`, { gray: 1, ani: 2 })])), Eq = { hiro: img(`utsu_hiro${e}.webp`), heya: img(`utsu_heya${e}.webp`) }, Fq = img('yuka_kage.webp').catch(() => null), Jq = toru(P + 'akari.json' + v).then(b => b.text()).then(JSON.parse).catch(() => null);
     await kata(await kb);

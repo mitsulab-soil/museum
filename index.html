@@ -401,7 +401,7 @@ body.oto #hint,body.oto #zones{display:none!important}
 <style>html{background:#bfae8d}#hajime{position:fixed;inset:0;z-index:19;background:#bfae8d url(bld/hajime.webp) center/cover no-repeat;transition:opacity .45s ease;pointer-events:none}#hajime.gone{opacity:0}@media (max-aspect-ratio:4/5){#hajime{background-image:url(bld/hajime_s.webp)}}
 .mlq:not(.soft){background:transparent!important}.mlq:not(.soft) .g{width:min(30vmin,150px)!important;filter:drop-shadow(0 0 14px rgba(48,30,10,.6)) drop-shadow(0 1px 3px rgba(48,30,10,.5))}</style>
 <link rel="preload" as="image" href="bld/hajime.webp" media="(min-aspect-ratio:4/5)"><link rel="preload" as="image" href="bld/hajime_s.webp" media="(max-aspect-ratio:4/5)">
-<script>/* 館の形と光を、組み立ての道具と並べて先に読む（どの大きさを読むかは museum.js の SPH と同じ決まり） */(function(){var e=(matchMedia("(pointer:coarse)").matches||innerWidth<700)?"_s":"",v="?v=20261225a";["kata.bin.gz","dairi"+e+".webp","isi_c.webp","ki"+e+".webp","koma"+e+".webp","yuka_kage.webp","akari.json","utsu_hiro"+e+".webp","utsu_heya"+e+".webp"].concat(["aki","kabe","genkan","iri","ma","oku"].map(function(k){return"hika_"+k+e+".webp"})).forEach(function(n){var u="bld/"+n+v,p=fetch(u).then(function(r){if(!r.ok)throw new Error(u+" "+r.status);return r.blob()});p.catch(function(){});(window.__saki=window.__saki||{})[u]=p})})()   /* 先読みの link は、まれに中身が途中で切れる。ここで読み始めて、building.js の toru が受けとる */</script>
+<script>/* 館の形と光を、組み立ての道具と並べて先に読む（どの大きさを読むかは museum.js の SPH と同じ決まり） */(function(){var e=(matchMedia("(pointer:coarse)").matches||innerWidth<700)?"_s":"",v="?v=20261225a";["kata.bin.gz","dairi"+e+".webp","isi_c.webp","ki"+e+".webp","koma"+e+".webp","yuka_kage.webp","akari.json","utsu_hiro"+e+".webp","utsu_heya"+e+".webp"].concat(["aki","kabe","genkan","iri","ma","oku"].map(function(k){return"hika_"+k+e+".webp"})).forEach(function(n){var u="bld/"+n+v,p=fetch(u).then(function(r){if(!r.ok)throw new Error(u+" "+r.status);return r.blob()});p.catch(function(){});(window.__saki=window.__saki||{})[u]=p;/* 荷ほどきも裏で始める（building.js の img と kata が受けとる。できなければ、これまでどおり） */var q=/webp$/.test(n)?p.then(function(b){return createImageBitmap(b,{premultiplyAlpha:"none",colorSpaceConversion:"none"})}):/gz$/.test(n)?p.then(function(b){return new Response(b.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()}):null;if(q){q.catch(function(){});(window.__toku=window.__toku||{})[u]=q}})})()   /* 先読みの link は、まれに中身が途中で切れる。ここで読み始めて、building.js の toru が受けとる */</script>
 <link rel="modulepreload" href="vendor/three/build/three.module.js">
 <link rel="modulepreload" href="vendor/three/examples/jsm/utils/BufferGeometryUtils.js">
 <link rel="modulepreload" href="common.js">
@@ -420,7 +420,7 @@ body.oto #hint,body.oto #zones{display:none!important}
 
 <!-- Start the same 3D module graph and Aoi asset while the data scripts arrive.
      modulepreload does not execute museum.js before window.MUSEUM/VOICE/BOOKS. -->
-<link rel="modulepreload" href="museum.js?v=20261228d" fetchpriority="high">
+<link rel="modulepreload" href="museum.js?v=20270101a" fetchpriority="high">
 <link rel="modulepreload" href="kobit/aoi_kobit.js?v=20261228g" fetchpriority="low">
 
 <style>/* 2026-11-21 夜：地図の凡例・問いの字幕のあいだは選ぶ札を控えめに・権利の内訳は＋に */
@@ -483,7 +483,7 @@ button#go,button#menu,button#bkX,a[href^="https://mitsulab.jp/x/58/"][target="_t
 
 @media(forced-colors:none){
 :is(button.ml-btn.tb,button.qg-btn,button[data-place],button[data-f])[aria-pressed=true]{border-color:#ffcd86!important;box-shadow:inset 0 -2px #ffcd86!important}
-}</style></head>
+}</style><style id="ko0101">/* 小さい画面：札と字が重ならない・道具の並びを一段に（2027-01-01） */@media(max-width:699px){html body #where#where{left:104px!important;max-width:calc(100vw - 116px)!important}}@media(max-width:359px){html body #tools .mu-icon,html body #tools #mini,html body #mini#mini{width:52px}html body #askLine#askLine{word-break:auto-phrase;font-size:14px!important}}@media(max-height:480px) and (orientation:landscape){html body #askLine#askLine{display:flex;align-items:center;gap:16px;width:max-content!important;max-width:calc(100vw - 24px);font-size:14px!important;padding:6px 8px 6px 16px!important;bottom:calc(max(8px,env(safe-area-inset-bottom)))!important}html body #askLine#askLine small{margin:0;white-space:nowrap}}</style></head>
 <body>
 <script src="loader/loader.js" data-title="森羅博物館" data-icon="favicon/icon.svg" data-replace="boot"></script>
 <div id="hajime" aria-hidden="true"></div>
@@ -599,12 +599,13 @@ button#go,button#menu,button#bkX,a[href^="https://mitsulab.jp/x/58/"][target="_t
 })();
 </script>
 <script src="data/museum.js?v=20261211"></script>
-<script>/* 本の見開き（大きい）は館が出てから読む（2026-11-09 起動を軽く）。音で巡る館はすぐ読む */addEventListener('DOMContentLoaded',function(){setTimeout(function(){var v=document.createElement('script');v.src='data/pages.js?v=20261211';document.body.appendChild(v)},/[?&]mode=oto/.test(location.search)?0:1500)});</script>
-<script>/* 人とのかかわり・作品の背景（2026-12-11）は、館が出てから読む */addEventListener('load',function(){setTimeout(function(){var v=document.createElement('script');v.src='data/haikei.js?v=20261211';v.onload=function(){dispatchEvent(new Event('haikei'))};document.body.appendChild(v)},900)});</script>
-<script>/* 碧の声の表（大きい）は、館が組み上がってから読む（2026-11-03 起動 2 秒） */addEventListener('load',function(){setTimeout(function(){var v=document.createElement('script');v.src='data/voice.js?v=20261211';v.onload=function(){window.__voiceReady&&__voiceReady()};v.onerror=function(){window.VOICE=window.VOICE||{};window.__voiceReady&&__voiceReady()};document.body.appendChild(v)},300)});</script>
+<script>/* 館が出たら（museum.js が「deta」を知らせる）、そのあとで大きい表を読む。組み立てている最中に割りこまない。8 秒たっても知らせがなければ、読み始める。音で巡る館は、待たずに読む */window.__deta=function(f,ms){var z=0,g=function(){if(!z){z=1;setTimeout(f,ms)}};if(/[?&]mode=oto/.test(location.search))return g();addEventListener('deta',g);setTimeout(g,8000)}</script>
+<script>/* 本の見開き（大きい）は館が出てから読む（2026-11-09 起動を軽く）。音で巡る館はすぐ読む */__deta(function(){var v=document.createElement('script');v.src='data/pages.js?v=20261211';document.body.appendChild(v)},/[?&]mode=oto/.test(location.search)?0:900);</script>
+<script>/* 人とのかかわり・作品の背景（2026-12-11）は、館が出てから読む */__deta(function(){{var v=document.createElement('script');v.src='data/haikei.js?v=20261211';v.onload=function(){dispatchEvent(new Event('haikei'))};document.body.appendChild(v)}},1500);</script>
+<script>/* 碧の声の表（大きい）は、館が組み上がってから読む（2026-11-03 起動 2 秒） */__deta(function(){{var v=document.createElement('script');v.src='data/voice.js?v=20261211';v.onload=function(){window.__voiceReady&&__voiceReady()};v.onerror=function(){window.VOICE=window.VOICE||{};window.__voiceReady&&__voiceReady()};document.body.appendChild(v)}},60);</script>
 <script src="data/books.js" onerror="window.BOOKS=[]"></script>
 <script src="data/anim.js" onerror="window.ANIM=[]"></script>
-<script>if(location.protocol!=='file:'){var s=document.createElement('script');s.type='module';s.src='museum.js?v=20261228d';document.body.appendChild(s);}</script>
+<script>if(location.protocol!=='file:'){var s=document.createElement('script');s.type='module';s.src='museum.js?v=20270101a';document.body.appendChild(s);}</script>
 <noscript><p style="padding:20px">この博物館は JavaScript で動きます。</p></noscript>
 <p id="askLine"><b>森羅博物館</b>ここを出たら、空か足もとに、絵と同じ色を一つ探してみてください。<small>案内をはじめる（音が出ます）</small></p>
   <style>#askLine{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 196px);width:min(560px,calc(100vw - 40px));padding:8px 12px;background:rgba(14,11,8,.86);border:1px solid rgba(201,164,92,.45);border-radius:3px;box-sizing:border-box;margin:0;text-align:center;z-index:6;pointer-events:none;font:15px/1.8 var(--mu-serif,serif);letter-spacing:.06em;color:#f6efdf;text-shadow:0 0 2px #03060f,0 0 6px rgba(3,6,15,.95),0 1px 12px rgba(3,6,15,.85)}#askLine small{display:block;font-size:12px;opacity:.85;margin-top:4px}body.woke #askLine{display:none}@media (max-width:440px){body:not(.woke) #hint{display:none!important}}@media (max-width:440px){#askLine{top:calc(max(10px,env(safe-area-inset-top)) + 160px);font-size:14px}}</style>

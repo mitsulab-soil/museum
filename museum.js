@@ -2048,7 +2048,7 @@ let KB = null;
 warm.then(() => sleep(700)).then(async () => { if (OTO) return; const { createKobit } = await import("./kobit/kobit.js?v=20261228a");
   KB = await createKobit({ scene, camera, renderer, me, bays, W, region, getRM: () => RM, get: () => ({ space, mode, tojita: !$("panel").hidden || reader.isOpen || anySheet() }) }); window.__mu.KB = KB; })
   .catch(e => console.info("こびっとは、きょうはお休み：", e?.message ?? e));
-warm.then(() => { warmed = true; prog(100); enterWalk(); setTimeout(() => LIBW.kumu(), 400); if (innerWidth >= 700) addEventListener("pointerdown", () => setTimeout(showHint, 2500), { once: true }); else showHint();   /* 2026-11-22 PC の出だしで上の問い・札・碧と重なりうるさかった → 操作の札は一度押してから */
+warm.then(() => { warmed = true; prog(100); enterWalk(); dispatchEvent(new Event("deta")); setTimeout(() => LIBW.kumu(), 400); if (innerWidth >= 700) addEventListener("pointerdown", () => setTimeout(showHint, 2500), { once: true }); else showHint();   /* 2026-11-22 PC の出だしで上の問い・札・碧と重なりうるさかった → 操作の札は一度押してから */
   requestAnimationFrame(() => requestAnimationFrame(() => { loader.hold = false; const cp = camera.position; loader.q.sort((a, b) => Math.hypot(a[0].center.x - cp.x, a[0].center.z - cp.z) - Math.hypot(b[0].center.x - cp.x, b[0].center.z - cp.z)); pump(); })); });
 
 // ---------------------------------------------------------------- 音で巡る館（?mode=oto）。2026-10-07 本人「目が見えない友人がいます。文字が見えにくいでなく、音で感じるという世界なので、
