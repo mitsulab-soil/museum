@@ -917,7 +917,7 @@ function jimakuTick() {
   let i = JI.p.length - 1; while (i && !(f >= JI.p[i][0])) i--; if (i !== JI.i) { JI.i = i; $("say").textContent = JI.p[i][1]; }
 }
 function speakLine(text) {
-  if (!window.VOICE) return VOICE_P.then(() => speakLine(text));
+  if (!window.VOICE) { const n = SP.tok; jimaku(text); return VOICE_P.then(() => n === SP.tok ? speakLine(text) : SP.resolve ? undefined : setTalking(false)); }   // 声の表が届く前に押した時は、字幕を先に出す。待つあいだに別の所を押したら、前の話はやめる
   return new Promise(res => {
     SP.cur = text; jimaku(text); { const g = $("guide"), q = ASKS.has(text); clearTimeout(speakLine.qt); if (q) g.classList.add("asking"); else g.classList.remove("asking"); } A.talkT = 0; setTalking(true); window.__said = (window.__said || []).concat([text]).slice(-30);
     const v = (window.VOICE || {})[text];
@@ -967,16 +967,18 @@ const me = { pos: new THREE.Vector3(0, EYE, 8.5), yaw: 0, pitch: -.02, path: [],
 const keys = new Set();
 // 2026-10-26 375 の採点 P2「字幕が碧の体に重なる」：狭い画面では、下の字幕の高さのぶん絵の中心を上へずらす（見える範囲は同じ・押す判定も同じ投影で合う）
 let _vOff = -1, _hOff = 0;
+// 2027-01-01 はじめの画の上で押せるようにした。画が消えるまでは画と同じ眺めを保ち（k＝0）、消えたら今の場所と向きへなめらかに移る（k→1）
+const AWA = { k: 1, t: 0, p: new THREE.Vector3(), q: new THREE.Quaternion(), tap: null };
 const YORI = { k: 0, to: 0 };   // 窓へ寄る度合い（「外で会うなら」のあいだだけ 1 へ）
 function setFov() { const a = innerWidth / innerHeight; camera.fov = a < .8 ? 72 - 12 * YORI.k : a < 1.2 ? 66 - 10 * YORI.k : 58 - 8 * YORI.k; camera.aspect = a;
-  const g = document.getElementById("guide"), gh = innerWidth <= 760 && g && !g.hidden && !g.classList.contains("folded") ? Math.min(innerHeight * .2, g.getBoundingClientRect().height + 12) : 0, k = Math.round(gh * .8);
+  const g = document.getElementById("guide"), gh = innerWidth <= 760 && g && !g.hidden && !g.classList.contains("folded") ? Math.min(innerHeight * .2, g.getBoundingClientRect().height + 12) : 0, k = Math.round(gh * .8 * AWA.k);
   _vOff = k; if (k > 0 || _hOff) camera.setViewOffset(innerWidth, innerHeight + k, _hOff, k, innerWidth, innerHeight); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }
 // 2026-12-25 PC で札をひらいているあいだは、札の幅の半分だけ景色を左へ寄せる（絵の右半分が札に隠れていた）。押す判定も同じ投影で合う
 function yokeTick(dt) {
   const w = innerWidth >= 821 && !$("panel").hidden ? 216 : 0; if (w === _hOff) return;
   _hOff = RM || Math.abs(w - _hOff) < .6 ? w : _hOff + (w - _hOff) * (1 - Math.exp(-dt * 9)); setFov();
 }
-try { new ResizeObserver(() => { const g = document.getElementById("guide"); const gh = innerWidth <= 760 && g && !g.hidden && !g.classList.contains("folded") ? Math.min(innerHeight * .2, g.getBoundingClientRect().height + 12) : 0; if (Math.round(gh * .8) !== _vOff) setFov(); }).observe(document.getElementById("guide")); } catch (e) {}
+try { new ResizeObserver(() => { const g = document.getElementById("guide"); const gh = innerWidth <= 760 && g && !g.hidden && !g.classList.contains("folded") ? Math.min(innerHeight * .2, g.getBoundingClientRect().height + 12) : 0; if (Math.round(gh * .8 * AWA.k) !== _vOff) setFov(); }).observe(document.getElementById("guide")); } catch (e) {}
 function resize() { renderer.setSize(innerWidth, innerHeight); setFov(); drawMini(); }
 addEventListener("resize", resize);
 function route(to, toWarp, from = me.pos, aoiM = false) {
@@ -1122,7 +1124,7 @@ addEventListener("pointerup", e => {
   if (mode !== "walk" || !down || e.pointerId !== down.id) return;
   const d = down, wasDrag = dragging || d.max > TAP_PX || d.multi; down = null; dragging = false;
   if (eatTap) { eatTap = false; return; }
-  if (!wasDrag) pick(e.clientX, e.clientY);
+  if (!wasDrag) { if (warmed) pick(e.clientX, e.clientY); else AWA.tap = [e.clientX, e.clientY]; }   // 立体が出る前に押した所は覚えておき、出たらそこへ歩く
 });
 addEventListener("pointercancel", () => { touches = 0; down = null; dragging = false; });
 const EMBED = document.documentElement.classList.contains("embed");
@@ -1944,12 +1946,24 @@ function updWhere() {
 const START = new THREE.Vector3(0, 0, 3.6);
 function placeStart() { space = "museum"; me.pos.set(START.x, EYE, START.z); me.yaw = 0; me.pitch = -.03; me.path = []; document.body.classList.remove("inlib"); }
 function enterWalk() {
+  document.body.classList.add("oseru"); removeEventListener("pointerdown", window.__haya, true);
   mode = "walk"; requestAnimationFrame(() => requestAnimationFrame(() => { window.MLLoader?.done(); $("boot").classList.add("gone"); $("hajime")?.classList.add("gone"); setTimeout(() => { $("boot").hidden = true; $("hajime")?.remove(); }, 1000); }));   // はじめの画（bld/hajime）は、同じ眺めの立体が一こま描けてから、なめらかに入れかわる
-  $("top").hidden = false; $("shelfBar").hidden = space !== "library"; applyOpts();
-  zone.key = null; setZone(zoneOf(), true); stage.focus({ preventScroll: true });
+  if (hayaku.on) return;   // 道具と札は、もう出してある
+  dogu();
   // 2026-11-09：?room=slug で、その部屋の中から始める（Qualia/yose の札から直接行く）
   const R0 = new URLSearchParams(location.search).get("room"), ri = rooms.findIndex(r => r.slug === R0);
   if (ri >= 0 && !enterWalk._r) { enterWalk._r = 1; enterRoom(ri, () => freeTalk([T.rooms[ri].intro[0]])); }
+}
+function dogu() {
+  $("top").hidden = false; $("shelfBar").hidden = space !== "library"; applyOpts();
+  zone.key = null; setZone(zoneOf(), true); stage.focus({ preventScroll: true });
+}
+// 2027-01-01 起動 2 秒以内：立体が組み上がる前に、同じ眺めの画の上で押せるようにする（案内・上の道具・床）。部屋から始める時と音で巡る館は、これまでどおり
+function hayaku() {
+  if (warmed || OTO || new URLSearchParams(location.search).get("room")) return;
+  hayaku.on = 1; AWA.k = 0; AWA.p.copy(me.pos); camera.position.copy(me.pos); camera.rotation.set(me.pitch, me.yaw, 0, "YXZ"); AWA.q.copy(camera.quaternion); setFov(); camera.updateMatrixWorld();
+  mode = "walk"; document.body.classList.add("oseru"); removeEventListener("pointerdown", window.__haya, true); window.MLLoader?.done(); $("boot").classList.add("gone"); dogu(); performance.mark("oseru");
+  if (window.__osita) wake();
 }
 let kanban = false;
 const kabeMuki = () => { if (zone.i == null || space !== "museum") return false; const r = rooms[zone.i]; return Math.abs(Math.sin(me.yaw) * r.p.x + Math.cos(me.yaw) * r.p.y) > .75; };   // 部屋の壁に向き合っている（壁の題が見えている）
@@ -1966,7 +1980,7 @@ const OTO_EARLY = new URLSearchParams(location.search).get("mode") === "oto";
 const startCue = (() => { const d = document.createElement("div"); d.id = "startCue"; d.setAttribute("aria-hidden", "true"); d.innerHTML = "<span style=\"display:block;font-size:1.05em;margin-bottom:4px\">ここを出たら、空か足もとに、絵と同じ色を一つ探してみてください。</span><small class=\"cueSub\">画面を押すと、こびっとの案内がはじまります（音が出ます）</small>";   /* 2026-11-22 問いを押す前から見せる */ const g = document.querySelector("#guide .txt"); g ? g.insertBefore(d, g.firstChild) : document.body.appendChild(d); return d; })();
 function wake() {   // はじめて押したとき：音の仕組みを立て、碧がひとこと
   if (woke || mode !== "walk") return; woke = true; startCue.remove(); document.body.classList.add("woke");
-  AUD.init(); AUD.zone(ambOf(zone.key)); $("guide").hidden = false; const aoiStanding = aoi?.visible && A.fade >= 1; if (!aoiStanding) aoiJump();   // もう立っていれば、跳ばさない（2026-10-14）
+  AUD.init(); if (AUD.ctx && AUD.ctx.state !== "running") addEventListener("pointerup", () => AUD.init(), { once: true, capture: true });   /* 用意の前に押した時、音が止められていたら、次に触れた時に鳴らす */ AUD.zone(ambOf(zone.key)); $("guide").hidden = false; const aoiStanding = aoi?.visible && A.fade >= 1; if (!aoiStanding) aoiJump();   // もう立っていれば、跳ばさない（2026-10-14）
   // 2026-10-07 本人「起動時に碧が登場するのは広間の中央に」：円堂のまん中に、見る人のほうを向いて現れる
   // 2026-10-14 11 人：はじめの画面ですでに立っている碧を、押した直後に網目で出なおさせていた（しゃがんだ形に見えた）→ もう立っていれば置きなおさない
   // 2026-12-25 早く押すと、台と絵の真ん前に出て両方を隠していた（スマホ）→ いつ押しても、広間のまん中の台のすぐ右前に、見る人のほうを向いて立つ（置くのは上の aoiJump）
@@ -2003,11 +2017,17 @@ document.title = NAMES.museum;
 const clock = new THREE.Clock(); let acc = 0, mapAcc = 0, frames = 0, tt = 0, warmed = false;   // warmed＝シェーダを並列で組み終えた（それまでは描かない＝最初のこまで止まらない・2026-11-03）
 // 弓形の口ごしに見えている所の置きものだけを描く（building.js の mieru と同じ見分け）
 function mieruDake() { const h = H.B.st.heya; RG.forEach((g, i) => { g.visible = h[i]; }); for (const b of bays) b.g.visible = b.tikai !== false && H.B.mieru(b.r.i, b.k.row); }
+function awase(dt) {   // はじめの画（.45 秒で消える）→ 立体、の入れかわりで、ずれて見えないように
+  AWA.t += dt; const u = clamp((AWA.t - .3) / .6, 0, 1); AWA.k = u * u * (3 - 2 * u); setFov();
+  camera.position.lerpVectors(AWA.p, me.pos, AWA.k); camera.quaternion.copy(_awaQ.copy(AWA.q).slerp(camera.quaternion, AWA.k));
+}
+const _awaQ = new THREE.Quaternion();
 function tick() {
   jimakuTick();
   requestAnimationFrame(tick);   // 先に次のこまを頼む（2026-12-25：一こまのまちがいで、館全体の動きが止まらないように）
   const dt = Math.min(.05, clock.getDelta()); tt += dt;
-  if (mode === "walk") { moveTick(dt); }
+  if (mode === "walk" && warmed) { moveTick(dt); if (AWA.k < 1) awase(dt); }
+  else if (mode === "walk") { /* 立体が出るまでは、はじめの画と同じ眺めのまま */ }
   else { me.yaw = 0; camera.position.copy(me.pos);   /* 用意ができるまでは、最初の一枚と同じ向きで待つ（揺らすと、入れかわりでずれた・2026-12-25） */  camera.rotation.set(me.pitch, me.yaw, 0, "YXZ"); }
   yokeTick(dt); aoiTick(dt); atmoTick(dt); keisoraTick(dt); partTick(dt, tt);
   LIBW.tick(dt, tt, -1);
@@ -2036,7 +2056,7 @@ const aoiP = loadAoi();
 // 2026-12-25 館の形と光（bld/）が届いてから、材を並行で組む
 for (const o of [hemi, key]) o.layers.enable(H.UTSU);
 const hallP = H.yomu().then(async () => { scene.environment = await H.env(pm); if (!SPH) { await H.kumu(new THREE.Group().add(...EX.items.map(it => new THREE.Mesh(it.full.geometry, it.full.material)), new THREE.Mesh(EX.items[0].frame.geometry, H.mono(-1)))); H.st.utsusi = true; } })
-  .catch(e => { console.error("館の形が届きませんでした：", e?.message ?? e); const w = $("startWarn"); w.textContent = "館の形が届いていません。通信を確かめて、ページを読み込み直してください。"; w.hidden = false; $("boot").style.visibility = ""; window.MLLoader?.done(); $("hajime")?.remove(); return new Promise(() => {}); });
+  .catch(e => { console.error("館の形が届きませんでした：", e?.message ?? e); const w = $("startWarn"); w.textContent = "館の形が届いていません。通信を確かめて、ページを読み込み直してください。"; w.hidden = false; $("boot").style.visibility = ""; $("boot").classList.remove("gone"); window.MLLoader?.done(); $("hajime")?.remove(); return new Promise(() => {}); });
 const warm = Promise.all([hallP]).then(() => Promise.race([renderer.compileAsync(scene, camera).catch(() => {}), sleep(2500)]));
 // 画面外の全展示まで一度にコンパイルせず、rendererが実際に見える材質から用意する。
 requestAnimationFrame(tick);
@@ -2049,6 +2069,7 @@ warm.then(() => sleep(700)).then(async () => { if (OTO) return; const { createKo
   KB = await createKobit({ scene, camera, renderer, me, bays, W, region, getRM: () => RM, get: () => ({ space, mode, tojita: !$("panel").hidden || reader.isOpen || anySheet() }) }); window.__mu.KB = KB; })
   .catch(e => console.info("こびっとは、きょうはお休み：", e?.message ?? e));
 warm.then(() => { warmed = true; prog(100); enterWalk(); dispatchEvent(new Event("deta")); setTimeout(() => LIBW.kumu(), 400); if (innerWidth >= 700) addEventListener("pointerdown", () => setTimeout(showHint, 2500), { once: true }); else showHint();   /* 2026-11-22 PC の出だしで上の問い・札・碧と重なりうるさかった → 操作の札は一度押してから */
+  if (AWA.tap) requestAnimationFrame(() => requestAnimationFrame(() => { const t = AWA.tap; AWA.tap = null; if (!down && !me.path.length) pick(...t); }));
   requestAnimationFrame(() => requestAnimationFrame(() => { loader.hold = false; const cp = camera.position; loader.q.sort((a, b) => Math.hypot(a[0].center.x - cp.x, a[0].center.z - cp.z) - Math.hypot(b[0].center.x - cp.x, b[0].center.z - cp.z)); pump(); })); });
 
 // ---------------------------------------------------------------- 音で巡る館（?mode=oto）。2026-10-07 本人「目が見えない友人がいます。文字が見えにくいでなく、音で感じるという世界なので、
@@ -2177,3 +2198,4 @@ if (OTO) {
 window.__mu = { featBay, rooms, bays, me, A, tour, SP, AUD, T, zone, NAMES, LIBW, reader, intro, get space() { return space; }, get vrm() { return vrm; }, get frames() { return frames; }, get mode() { return mode; }, renderer, camera, scene,
   HOLO, holoAct, showZones, runTour, tourNextKei, enterRoom, openPanel, openMap, openList, approach, approachBook, region, walkable, pick, goTo, streamBays, goWarp, doWarp, goHome, introWalk, wake, E, VEST, animTapped, get EX() { return EX; },
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries }) };
+setTimeout(hayaku);
