@@ -1,7 +1,7 @@
 // 広間と部屋の道具立て（写実）：画架・額・絵の灯り・台・札・扉・窓の外・床への映り込み。建物は building.js。
 // 絵（展示の図版）は、色も形も変えずにそのまま描く（kaiga）。まわりの物だけが、計算した光を受ける。
 import * as T from 'three';
-import { building, KYOTU, UTURI, KIN, KES, HIRO, HEYA, R, HALF, BAY, FOY } from './building.js?v=20261225c';
+import { building, KYOTU, UTURI, KIN, KES, HIRO, HEYA, R, HALF, BAY, FOY } from './building.js?v=20270101j';
 const V3 = (x, y, z) => new T.Vector3(x, y, z), { PI, cos, sin, abs, sign, max, min, hypot, atan2 } = Math;
 let SEED = 7; const ran = () => (SEED = (SEED * 16807) % 2147483647) / 2147483647;
 // 材の番号：0 くるみ 1 金箔 2 真鍮 3 青銅 4 黒い石 5 白い石 6 紙・漆喰 7 灯り 8 ラシャ 9 七宝 10 石灰岩
@@ -216,7 +216,7 @@ export function createHall({ renderer, scene, camera, rooms, sp, v = '', acc = [
   async function env(pm, i = -1) { const W = 512, H = 256, r = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, minFilter: T.LinearFilter }), h = i < 0 ? rooms.length : i, m = new T.ShaderMaterial({ vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`, fragmentShader: `varying vec2 vUv; uniform vec3 g[4]; ${UTURI} void main() { float a = (vUv.x - .5) * 6.2831853, b = (vUv.y - .5) * 3.14159265; gl_FragColor = vec4(miru(vec3(sin(a) * cos(b), sin(b), -cos(a) * cos(b)), 1., g[0], g[1], g[2], g[3]), 1.); }`, depthTest: false, uniforms: { tE: { value: i < 0 ? tH.value : tR.value }, uHiro: { value: 0 }, uEw: B.com.uEw, uNe: i < 0 ? B.Ne.hiro : B.Ne.heya, g: { value: B.uG.slice(h * 4, h * 4 + 4) } } });
     const s = new T.Scene(), c = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), o = new T.Mesh(new T.PlaneGeometry(2, 2), m); o.frustumCulled = false; s.add(o); try { await renderer.compileAsync(s, c); } catch (e) {} const p = renderer.getRenderTarget(); renderer.setRenderTarget(r); renderer.render(s, c); renderer.setRenderTarget(p); r.texture.mapping = T.EquirectangularReflectionMapping; const t = pm.fromEquirectangular(r.texture).texture; r.dispose(); m.dispose(); o.geometry.dispose(); return t; }
   async function yomu() { await B.yomu(); tKi.value = B.st.tex.w; tDai.value = B.st.tex.d; tH.value = B.st.tex.eh; tR.value = B.st.tex.er; for (const [i, m] of mats) terasi(i, m); st.ready = true; }
-  const yomuSyo = async () => { await B.yomuSyo(); tS.value = B.st.tex.es; };
+  const yomuSyo = async () => { await B.yomuSyo(o => renderer.compileAsync(o, mc, scene).catch(() => {})); tS.value = B.st.tex.es; };
   // 見えている部屋の窓の外を読み、来たらやわらかく映す
   const MADO = new Map(); let hi = 0; function soto(dt) { hi += dt; if (hi < 1.2) return; for (const [i, m] of MADO) { if (B.st.heya[i]) sotoYomu(m, i); if (m.userData.kita && m.uniforms.uSo.value < 1) m.uniforms.uSo.value = min(1, m.uniforms.uSo.value + dt * 1.6); } }
   function tick(dt, t, cam) { B.com.uT.value = t % 1000; if (!st.ready) return; cam.updateMatrixWorld(); B.narabe(cam); soto(dt); utsusi(cam); }

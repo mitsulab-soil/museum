@@ -38,7 +38,7 @@ export function buildLibrary(ctx) {
   const lib = { featured, desk, ready: null, kumu, tick };
   // 本と表紙をならべる（歩けるようになってから。はじめの一枚には写らない）
   function kumu() { return lib.ready ||= (async () => {
-    const [{ syokaMono }] = await Promise.all([import("./syoka.js?v=20261225c"), H.yomuSyo()]); if (!H.B.st.hon) return;
+    const [{ syokaMono }] = await Promise.all([import("./syoka.js?v=20270101j"), H.yomuSyo()]); if (!H.B.st.hon) return;
     const S = syokaMono({ B: H.B, th, sp }), g = new THREE.Group(); g.position.z = Z0; g.add(S.group);
     const list = bookList(rooms); S.HY.slice(0, featured.length).forEach((h, k) => {
       const f = featured[k], b = list[k], o = new THREE.Group(), a = new THREE.Vector3(h[4], h[5], h[6]), up = new THREE.Vector3(h[7], h[8], h[9]), w = a.length(), hh = up.length(); a.normalize(); up.normalize(); const n = a.clone().cross(up);

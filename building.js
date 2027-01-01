@@ -207,9 +207,9 @@ const FS = [FS_ISI, FS_DAI, FS_KI, FS_KIN, FS_JUT, FS_HI];
 
 // 素材を読む：index.html の頭で読み始めた物を受けとる。混んだ機械では、まれに中身が途中で切れるので、少しあけて読み直す（2026-12-25）
 // 頁の頭で荷ほどきまで済ませた物（一度だけ渡す）。無ければ null
-async function sakidori(u) { const p = window.__toku?.[u]; if (!p) return null; delete window.__toku[u]; try { const r = await p; if (window.__saki) delete window.__saki[u]; return r; } catch (e) { return null; } }
+async function sakidori(u) { window.__hajime?.(); const p = window.__toku?.[u]; if (!p) return null; delete window.__toku[u]; try { const r = await p; if (window.__saki) delete window.__saki[u]; return r; } catch (e) { return null; } }
 export async function toru(u) {
-  const s = globalThis.__saki?.[u]; if (s) { delete globalThis.__saki[u]; try { return await s; } catch (e) { /* 下で読み直す */ } }
+  globalThis.__hajime?.(); const s = globalThis.__saki?.[u]; if (s) { delete globalThis.__saki[u]; try { return await s; } catch (e) { /* 下で読み直す */ } }
   for (let i = 0; ; i++) { try { const r = await fetch(u, i ? { cache: 'reload' } : {}); if (!r.ok) throw new Error(u + ' ' + r.status); return await r.blob(); } catch (e) { if (i > 3) throw e; await new Promise(f => setTimeout(f, 200 << i)); } }
 }
 export function building({ P = 'bld/', renderer, sp = false, rooms, v = '', half = false, syo = null }) {
@@ -232,12 +232,12 @@ export function building({ P = 'bld/', renderer, sp = false, rooms, v = '', half
   const Ne = { hiro: { value: new T.Vector4(6, 6, 6, 6) }, heya: { value: new T.Vector4(6, 6, 6, 6) }, syoka: { value: new T.Vector4(6, 6, 6, 6) } };   // 画の割り戻しの倍率（組ごと。akari.json）
   const mat = (k, n, hiro, syo_ = n === 'syoka') => new T.ShaderMaterial({ name: `館${k}${n}`, vertexShader: VS, fragmentShader: FS0 + FS[k], defines: { TAPS: sp ? 3 : 7 }, toneMapped: false, uniforms: { ...com, tL: { value: kuro }, tE: { value: kuro }, tA: { value: kuro }, tB: { value: kuro }, uNor: { value: new T.Vector4(6, 6, 6, 6) }, uNe: hiro ? Ne.hiro : syo_ ? Ne.syoka : Ne.heya, uHiro: { value: hiro ? 1 : syo_ ? -1 : 0 } } });
   // 形を読む
-  async function kata(buf) {
+  async function kata(buf, kumu) {   // kumu：材を並行で組んでから出す（あとから来る書架の間）
     const n = new DataView(buf).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), B = 4 + n;
-    st.hon = J.k.syoka?.hon;
+    if (J.k.syoka) st.hon = J.k.syoka.hon;
     for (const k in J.k) { if (!OKI[k]) continue;
       const d = J.k[k], g = new T.BufferGeometry(), at = (A, o, s) => new T.BufferAttribute(new A(buf, B + o, d.n * s), s, true), p = at(Int16Array, d.p, 4); g.setAttribute('position', p); g.setAttribute('position4', p); g.setAttribute('muki', at(Int8Array, d.v, 4)); g.setAttribute('moyo', at(Int16Array, d.u, 2)); g.setAttribute('hika', at(Uint16Array, d.l, 2)); g.setIndex(new T.BufferAttribute(new (d.w === 2 ? Uint16Array : Uint32Array)(buf, B + d.x, d.i), 1));
-      const O = OKI[k], N = O.length, he = new T.InstancedBufferAttribute(new Float32Array(N * 2), 2); g.setAttribute('heya', he); d.g.forEach(([c, a, m], i) => g.addGroup(a, m, i)); const ms = d.g.map(([c]) => mat(c, k, k === 'aki' || k === 'kabe')), o = new T.InstancedMesh(g, ms, N); o.name = '館_' + k; o.frustumCulled = false; o.matrixAutoUpdate = false; o.count = 0; o.raycast = () => {}; o.userData.kumi = d.g.map(x => x[0]); st.M[k] = o; G.add(o); }
+      const O = OKI[k], N = O.length, he = new T.InstancedBufferAttribute(new Float32Array(N * 2), 2); g.setAttribute('heya', he); d.g.forEach(([c, a, m], i) => g.addGroup(a, m, i)); const ms = d.g.map(([c]) => mat(c, k, k === 'aki' || k === 'kabe')), o = new T.InstancedMesh(g, ms, N); o.name = '館_' + k; o.frustumCulled = false; o.matrixAutoUpdate = false; o.count = 0; o.raycast = () => {}; o.userData.kumi = d.g.map(x => x[0]); if (kumu) await kumu(o); st.M[k] = o; G.add(o); }
   }
   // 口（弓形の開き。幅 5 m）ごしに見えるか。上から見た図で確かめる：目から口の両はしへ引いた線のあいだに、その所があるか
   const Dk = 2.62, KUTI = [...rooms.map(r => r.th), Math.PI, ...(syo != null ? [syo] : [])].map(th => ({ x: Math.sin(th), z: -Math.cos(th) }));   // そのあとに玄関・書架の間
@@ -267,20 +267,22 @@ export function building({ P = 'bld/', renderer, sp = false, rooms, v = '', half
     st.n = n; st.syo = !!OKI.syoka?.[0].on;
   }
   const kake = f => { for (const k in st.M) st.M[k].material.forEach((m, i) => f(m, st.M[k].userData.kumi[i], k)); };
+  const KV = '?v=20270101j', bin = async n => { const z = await sakidori(P + n + KV); if (z) return z; const b = await toru(P + n + KV); return new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
+  let nori = null;   // 読めた模様と光を、部品 K（無ければ全部）にのせる
   async function yomu() {
     const e = sp ? '_s' : '';
-    const kb = (async () => { const z = await sakidori(P + 'kata.bin.gz' + v); if (z) return z; const b = await toru(P + 'kata.bin.gz' + v); return new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })();
+    const kb = bin('kata_a.bin.gz');
     const S = { dairi: img(`dairi${e}.webp`, { rep: 1, ani: ANI }), isi: img('isi_c.webp', { srgb: 1, ani: ANI }), ki: img(`ki${e}.webp`, { rep: 1, ani: ANI, gray: 1 }), koma: img(`koma${e}.webp`, { rep: 1, ani: ANI }) };
     const Lq = Object.fromEntries(Object.keys(OKI).filter(k => k !== 'syoka').map(k => [k, img(`hika_${k}${e}.webp`, { gray: 1, ani: 2 })])), Eq = { hiro: img(`utsu_hiro${e}.webp`), heya: img(`utsu_heya${e}.webp`) }, Fq = img('yuka_kage.webp').catch(() => null), Jq = toru(P + 'akari.json' + v).then(b => b.text()).then(JSON.parse).catch(() => null);
     await kata(await kb);
     const [d, i, w, m, eh, er, kf, J] = await Promise.all([S.dairi, S.isi, S.ki, S.koma, Eq.hiro, Eq.heya, Fq, Jq]);
-    kake((q, c, k) => { const u = q.uniforms; if (c === 0) { u.tA.value = i; u.tB.value = m; } else if (c === 1) u.tA.value = d; else if (c === 2) u.tA.value = w; else if (c === 4) u.tB.value = m; u.tE.value = k === 'aki' || k === 'kabe' ? eh : er; });
-    com.uEw.value = eh.userData.w / 2; if (kf) com.tF.value = kf; Object.assign(st.tex, { d, i, w, m, eh, er }); if (J) { st.sh = J.sh; if (J.nor.syoka) st.norS = new T.Vector4().fromArray(J.nor.syoka); for (const k in J.ne) Ne[k].value.fromArray(J.ne[k]); kake((q, c, k) => { if (J.nor[k]) q.uniforms.uNor.value.fromArray(J.nor[k]); }); }
+    nori = K => kake((q, c, k) => { if (K && k !== K) return; const u = q.uniforms; if (c === 0) { u.tA.value = i; u.tB.value = m; } else if (c === 1) u.tA.value = d; else if (c === 2) u.tA.value = w; else if (c === 4) u.tB.value = m; u.tE.value = k === 'aki' || k === 'kabe' ? eh : er; if (J?.nor[k]) u.uNor.value.fromArray(J.nor[k]); }); nori();
+    com.uEw.value = eh.userData.w / 2; if (kf) com.tF.value = kf; Object.assign(st.tex, { d, i, w, m, eh, er }); if (J) { st.sh = J.sh; if (J.nor.syoka) st.norS = new T.Vector4().fromArray(J.nor.syoka); for (const k in J.ne) Ne[k].value.fromArray(J.ne[k]); }
     for (const k in Lq) { const t = await Lq[k]; st.tex['L' + k] = t; kake((q, c, n) => { if (n === k) q.uniforms.tL.value = t; }); }
     st.ready = true; return st;
   }
-  // 書架の間の光（はじめの一枚には写らないので、歩けるようになってから読む）
-  async function yomuSyo() { if (st.tex.es || syo == null) return; const e = sp ? '_s' : ''; const [l, u] = await Promise.all([img(`hika_syoka${e}.webp`, { gray: 1, ani: 2 }), img(`utsu_syoka${e}.webp`)]); st.tex.Lsyoka = l; st.tex.es = u; kake((q, c, k) => { if (k === 'syoka') { q.uniforms.tL.value = l; q.uniforms.tE.value = u; } }); }
+  // 書架の間の形と光（はじめの一枚には写らないので、歩けるようになってから読む）
+  async function yomuSyo(kumu) { if (st.tex.es || syo == null) return; const e = sp ? '_s' : ''; const kb = bin('kata_b.bin.gz'), [l, u] = await Promise.all([img(`hika_syoka${e}.webp`, { gray: 1, ani: 2 }), img(`utsu_syoka${e}.webp`)]); await kata(await kb, kumu); st.tex.Lsyoka = l; st.tex.es = u; nori('syoka'); kake((q, c, k) => { if (k === 'syoka') { q.uniforms.tL.value = l; q.uniforms.tE.value = u; } }); }
   return { group: G, st, com, OKI, NS: rooms.length + 1, yomu, yomuSyo, narabe, mieru, kake, uG, uK, sd, Ne };
 }
 export { KYOTU, UTURI, KIN, TOMO };

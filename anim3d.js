@@ -103,7 +103,7 @@ export function createExhibit(o) {
     addParts(it, a, w, h); roomItems.push(it); return it;
   }
   function addParts(it, a, w, h) {
-    const [iw, ih] = a.size, s = w / iw, tex = u => { const t = TL.load(u); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+    const [iw, ih] = a.size, s = w / iw, tex = u => { const t = new THREE.Texture(); (window.__mae || Promise.resolve()).then(() => TL.load(u, x => { t.image = x.image; t.needsUpdate = true; x.dispose(); })); /* 館の形と光を先に通す */ t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
     for (const P of a.parts) {
       const [x0, y0, x1, y1] = P.box, bw = (x1 - x0) * s, bh = (y1 - y0) * s;
       const geo = new THREE.PlaneGeometry(bw, bh, 28, 28);

@@ -9,13 +9,14 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { esc, fname, licHTML, credit } from "./common.js";
-import { LIB, libWalkable, buildLibrary, createReader, bookList } from "./library.js?v=20261225c";
-import { createExhibit } from "./anim3d.js?v=20270101a";
+import { LIB, libWalkable, buildLibrary, createReader, bookList } from "./library.js?v=20270101j";
+import { createExhibit } from "./anim3d.js?v=20270101j";
 import { createHolo } from "./holo.js?v=20261225c";
-import { createHall, FUDA_H } from "./hall.js?v=20261225c";
+import { createHall, FUDA_H } from "./hall.js?v=20270101j";
 import { createKeisora } from "./keisora.js?v=20261225c";
 // 碧の動きと表情（共通の部品 AoiMotion の写し・2026-10-13）。kit/ は 12_ブランド/_共通3D/kit/ の aoi_motion.js・aoi_mocap.js・aoi_mocap.json・aoi_robe.js の写し
-import { AoiMotion, inferGestures, warmAoi, aoiYield } from "./kit/aoi_motion.js?v=62";
+// 使うのは前の碧（?aoi=1・こびっとを読めない時）と写実の碧（?aoi=3）だけなので、その時に読む（起動を軽く・2027-01-01）
+let AoiMotion, inferGestures, warmAoi, aoiYield; const aoiKit = async () => { ({ AoiMotion, inferGestures, warmAoi, aoiYield } = await import("./kit/aoi_motion.js?v=62")); };
 
 const M = window.MUSEUM, T = M.tour, NAMES = M.names;   NAMES.museum = "森羅博物館";   /* 2026-11-22 表示名を Qualia/◯◯ にそろえる（声の文は変えない） */   // 表示する名前は names.json だけから
 // 碧の声の表（data/voice.js・約 0.6 MB）は起動の道すじから外し、あとから届く（2026-10-23 起動 5 秒）。届く前に話すときは少し待つ
@@ -1507,7 +1508,7 @@ const AOI3 = new URLSearchParams(location.search).get("aoi") !== "1"; let A3 = n
 const A = { pos: null, vel: new THREE.Vector3(), yaw: 0, sp: 0, k: 0, ph: 0, tk: 0, ws: 3, wsTo: .5, wsv: 0, tl: 14, tlT: null, tlS: 1, blink: 2, bt: -1, hip0: null, goal: null, look: null, point: 0, talkT: 0, springs: null, mouth: 0 };
 async function loadAoi3() {   // 行き先・話す中身・館の道すじはそのまま。体・顔・服・歩き方は、碧の部品が動かす
   try {
-    const SYA = new URLSearchParams(location.search).get("aoi") === "3", { aoiHasi } = await import(SYA ? "./aoi_hasi.js?v=20261225c" : "./kobit/aoi_kobit.js?v=20261228g"), h = aoiHasi({ renderer, camera, groundY }); A3 = h; A.hold = true;   // 2026-12-28 本人「人とのインターフェイスはこびっとに統一して」：案内は、こびっとの碧。?aoi=3 で写実の碧
+    const SYA = new URLSearchParams(location.search).get("aoi") === "3"; if (SYA) await aoiKit(); const { aoiHasi } = await import(SYA ? "./aoi_hasi.js?v=20261225c" : "./kobit/aoi_kobit.js?v=20261228g"), h = aoiHasi({ renderer, camera, groundY }); A3 = h; A.hold = true;   // 2026-12-28 本人「人とのインターフェイスはこびっとに統一して」：案内は、こびっとの碧。?aoi=3 で写実の碧
     aoi = new THREE.Group(); aoi.visible = false; const hit = new THREE.Mesh(new THREE.CapsuleGeometry(.24, 1.1, 3, 8), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = .82; if (h.root) { hit.scale.setScalar(h.takasa / 1.62); hit.position.y = h.takasa / 2; h.hito(camera.position); aoi.add(h.root); AGAP = .36; } aoi.add(hit);   // 押したことを受けとるための、見えない形
     await h.ready; AM = h.M; A.head = { getWorldPosition: v => v.copy(h.atama() || A.pos) }; aoiJump(); scene.remove(faceStub); scene.add(aoi); A.hold = false; A.fade = 1; window.__aoi = { aoi, A, h }; return true;
   } catch (e) { console.info("立体の碧を、前の碧に替えます：", e?.message ?? e); A3 = null; AM = null; aoi = null; renderer.resetState(); return false; }
@@ -1525,6 +1526,7 @@ function a3Tick(dt, wt, watching, lookWork) {   // 見る先・手をひらい�
 async function loadAoi() {
   if (AOI3 && await loadAoi3()) return;
   try {
+    await aoiKit();
     const [{ GLTFLoader }, { MeshoptDecoder }, V] = await Promise.all([import("three/addons/loaders/GLTFLoader.js"), import("three/addons/libs/meshopt_decoder.module.js"), import("@pixiv/three-vrm")]);
     const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); ld.register(p => new V.VRMLoaderPlugin(p));
     const g = await ld.loadAsync(M.aoi, e => { if (e.total) prog(60 + 35 * e.loaded / e.total); });
