@@ -474,6 +474,9 @@ function animTapped(it) {
   // 2026-12-25 碧は絵の横に立つ（画面の右下に、背中だけが大きく切れて写っていた）。スマホは、生き物の札が右に出るので左
   { const rx = n.z, rz = -n.x, sd = nar ? -1 : (A.pos.x - look.x) * rx + (A.pos.z - look.z) * rz > 0 ? 1 : -1, X = sd * (it.w / 2 + (nar ? A3?.dai ? .13 : .27 : A3?.dai ? .62 : .95)), Z = nar ? .5 : .7; A.goal = new THREE.Vector3(look.x + rx * X + n.x * Z, 0, look.z + rz * X + n.z * Z); if (A3?.dai) A.goal.dai = 1; A.look = look.clone(); }
   const ox = OUTSIDE[it.a.id], acts = [["ついて行く", () => followAnim(it), true]].concat(ox ? [["外で会うなら", () => freeTalk([ox])]] : [], (innerWidth < 600 ? [] : [["札をひらく", () => k && openPanel(k, w)]]), [["自由に歩く", () => { A.goal = null; A.look = null; freeTalk(T.idle.free); }]]);   /* 2026-11-30 スマホは釦を 3 つにしぼる（札は 3D の札で読める） */
+  const MZ = MANAZASI[manaKagi(it.a)];   // 広間の画架の絵：まず絵の中をたどり、それから生き物が出てくる
+  if (MZ) { const b = it.mb ||= { center: look.clone(), facing: it.g.rotation.y, g: { position: { y: 0 } }, r: {}, k }, sl = it.ms ||= { x: 0, y: it.g.position.y, ww: it.w, w, tex: it.full.material.uniforms.map.value, hiroma: k.bay || b }; MANA.it = it;
+    goTo(stand, look, () => manazasi(b, sl, MZ, null, acts, () => { const rel = bindCreatures([it]); followGaze(it); return talk([L.work, L.come].filter(Boolean), acts).then(rel); })); return; }
   goTo(stand, look, () => { const rel = bindCreatures([it]); followGaze(it); talk([L.work, L.come].filter(Boolean), acts).then(rel); });
 }
 // 2026-11-30 採点「抜け出た燕が画面の端で気づかない」→ 出てから 4 秒だけ、目がそっと生きものを追う（大きくは振らない）
@@ -788,7 +791,44 @@ function keisoraTick(dt) {
 const MANAZASI = { "yuki/dokayuki/1": { kurasa: .55, dan: [
   { t: "夜、深く積もった雪の坂を、三人がそれぞれの方へ黙って歩く。", me: [[.38, .70, .46], [.72, .69, .46]], sec: [2.3, 2.9], oto: .5 },
   { t: "降り積もる雪は音を吸うから、版画なのに静けさが聞こえる。", me: [[.60, .36, .58]], sec: [3.6], oto: 0 },
-  { t: "蒲原宿はいまの静岡市で、実際には雪のまれな土地。この深い夜の雪は、広重の心象ともいわれる。", me: [[.5, .57, 1.12]], sec: [5], oto: 0, damaru: 1 }] } };
+  { t: "蒲原宿はいまの静岡市で、実際には雪のまれな土地。この深い夜の雪は、広重の心象ともいわれる。", me: [[.5, .57, 1.12]], sec: [5], oto: 0, damaru: 1 }] },
+  // 2027-01-01 部屋ごとに一枚ずつ。目の動きは絵ごとに変える。文は札の文（短くしただけ）。me の四つ目・五つ目＝縦長の画面の幅・上からの割合（ないか 0 なら同じ）。yuru＝なめらかに流す・hz＝寄り引きの速さ・ms＝声のない文を出しておく長さ
+  // 桜に燕：枝を見てから、五羽を一羽ずつ数える
+  "hyakkei/tsubame/3": { dan: [
+    { t: "花はなく、葉と実のついた枝のそばを、", me: [[.72, .60, 1.35, .95]], sec: [2], ms: 2900, damaru: 1 },
+    { t: "五羽の燕が飛ぶ。", me: [[.17, .64, 1.3, .8], [.22, .57, 1.3, .8], [.38, .46, 1.3, .8], [.37, .29, 1.3, .8], [.54, .27, 1.3, .8], [.5, .45, 2.4, 1.7]], sec: [.95, .95, .95, .95, 1.1, 1.4], ms: 6600, damaru: 1 }] },
+  // 雪中椿に雀：目の前の大きな雪から、うしろへ引いて遠い雪へ。それから花と二羽
+  "yuki/botanyuki/3": { dan: [
+    { t: "藍の空に、大小の白い丸。", me: [[.55, .18, 1.25, .8]], sec: [2] },
+    { t: "ひとつひとつが雪片で、丸が大きいほど見る人の目の近くを落ちている——大きさの違いがそのまま遠近になる。", me: [[.60, .25, .75, .5], [.5, .27, 1.9, 1.15]], sec: [3, 4.4], yuru: 1, hz: .7 },
+    { t: "雪をかぶった椿の紅と、飛び交う雀二羽。", me: [[.80, .36, 1.05, .75], [.62, .66, 1.2, .85]], sec: [1.5, 1.9] }] },
+  // 梅に鶯：枝をつたって花から鳥へ、鳥の向く先の句へ。もう一度、鳥の顔へ
+  "kaze/kochi/4": { dan: [
+    { t: "紅梅の枝に緑の鳥、余白に句。", me: [[.40, .42, .62, .5], [.21, .60, .5]], sec: [1.5, 1.5], yuru: 1 },
+    { t: "実際のウグイスは茂みで鳴くことが多く、梅の花に来る緑の鳥はメジロのことも多いとされる。", me: [[.45, .60, .42]], sec: [3.2], yuru: 1, damaru: 1 }] },
+  // 茄子に花と蝶：花、若い実、熟れた実、蝶。咲いて実る順に四つ
+  "yasai/nasu/3": { dan: [
+    { t: "花と若い実と熟れた実がひと枝にそろい、蝶が一匹近づいてくる木版。", me: [[.42, .70, .42, 0, .60], [.19, .58, .42], [.40, .93, .42, 0, .72], [.82, .21, .46]], sec: [1, 1.1, 1.3, 1.9] },
+    { t: "ナスの花は咲けばほとんど実を結ぶとされ、「親の意見となすびの花は千に一つも無駄はない」ということわざも、この性質から来ているとされる。", me: [[.5, .68, .5], [.5, .55, 1.15]], sec: [3, 5], yuru: 1, hz: .6 }] },
+  // 種まく人：大きな一人の歩みから、腕をつたって、遠い丘の小さな二頭へ
+  "tsuchi/tagayasu/2": { dan: [
+    { t: "大股で種を蒔く農夫の石版画。", me: [[.47, .49, 1.3, .68, .53]], sec: [2] },
+    { t: "よく見ると右上の丘では二頭の牛が犂を引いていて、蒔く人の背後に耕す人がいる。", me: [[.28, .40, .46, .36], [.65, .41, .36, .28]], sec: [1.5, 3.4], yuru: 1 }] },
+  // 白鷺図：葦の穂から鳥へ下り、何もない所をさまよって、字へ上る。部屋の雨の音は「降っていない」で消え、字の「雨」でもどる
+  "ame/jangma/4": { dan: [
+    { t: "斜めに垂れた葦の葉と穂の下で、白鷺が首を折り曲げて羽づくろいをする。", me: [[.28, .38, 1.3, .85], [.48, .60, 1.3, .85]], sec: [2, 3], yuru: 1 },
+    { t: "画面のどこにも雨は降っていない。", me: [[.40, .48, 1.5, 1.0]], sec: [2.2], oto: 0, yuru: 1 },
+    { t: "雨は、字のほうに書いてある。", me: [[.72, .20, 1.15, .6]], sec: [2.4], ms: 4200, oto: 1, yuru: 1, damaru: 1 }] },
+  // 士標待月：題の四字、待つ人、そして人の見る先をたどって、小さな月へ
+  "tsuki/izayoi/3": { dan: [
+    { t: "士標、月を待つ、と自分で題を書き入れている。", me: [[.14, .28, .42]], sec: [2.2], ms: 4200, damaru: 1 },
+    { t: "松の下に人がひとり立ち、", me: [[.42, .64, .42]], sec: [1.8], ms: 3200, damaru: 1, yuru: 1 },
+    { t: "右上の空に、輪郭だけの小さな月が一つ。", me: [[.74, .17, .42]], sec: [3.6], ms: 5600, damaru: 1, yuru: 1 }] },
+  // 荒野の黄昏：雲の帯を端から端へ流れ、地平の光へ下り、川で止まる。まわりの灯を落とす
+  "taiyo/yuhi/5": { kurasa: .55, dan: [
+    { t: "画面の上半分を、真紅と黒の雲の帯が横切る。", me: [[.74, .22, .5], [.27, .24, .5]], sec: [1.1, 2.9], yuru: 1 },
+    { t: "地平線の上だけが黄色く抜け、その下に紫の山並みと、空を映して赤く光る川。", me: [[.45, .60, .5], [.45, .68, .46], [.42, .82, .48, 0, .62]], sec: [2.2, 1.8, 2.6], yuru: 1 }] } };
+const manaKagi = a => `${a.room}/${a.kei}/${a.wi}`;
 async function manaE(sl) {   // 寄ってもぼけないよう、歩いているあいだに、もとの大きさの図版へ替える
   if (sl.komakai || !sl.w.f) return; sl.komakai = true;
   try { const im = await loadImg(sl.w.f); for (let i = 0; i < 40 && !sl.tex; i++) await sleep(100); if (!sl.tex || im.naturalWidth <= sl.tex.image.width) return; const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext("2d").drawImage(im, 0, 0); sl.tex.dispose(); sl.tex.image = c; sl.tex.needsUpdate = true; renderer.initTexture(sl.tex); } catch (e) { sl.komakai = false; }
@@ -813,36 +853,36 @@ function manaFure(p) {
   const u0 = (_mv.x - sl.x) / (sl.ww || sl.mw) + .5, v0 = .5 - (_mv.y - sl.y) / manaTakasa(sl); if (!MANA.te) MANA.hwT = Math.min(MANA.hwT, MANA.hw1); MANA.te = performance.now(); MANA.to = 1;
   const [hu, hv] = manaHaba(b, sl), u = clamp(u0, hu, 1 - hu), v = clamp(v0, hv, 1 - hv), [y, q] = manaKaku(b, sl, u, v); RM ? (me.yaw = y, me.pitch = q) : mieta(y, q, .9);
 }
-function manaMuku(b, sl, m, sec) {   // 絵の中の一点へ、目を向けて寄る
+function manaMuku(b, sl, m, sec, yuru) {   // 絵の中の一点へ、目を向けて寄る
   const ww = sl.ww || sl.mw, nar = innerWidth / innerHeight < .8;
-  const [y, p] = manaKaku(b, sl, m[0], m[1]), d = _mv.distanceTo(camera.position);
-  MANA.hwT = ww * m[2] * (nar && m[2] < .9 ? .62 : 1) / 2 / d; if (!MANA.hw1) MANA.hw1 = MANA.hwT; if (MANA.k < .05) MANA.hw = MANA.hwT; MANA.to = 1;
-  mieta(y, p, sec);
+  const [y, p] = manaKaku(b, sl, m[0], nar && m[4] || m[1]), d = _mv.distanceTo(camera.position);
+  MANA.hwT = ww * (nar ? m[3] || m[2] * (m[2] < .9 ? .62 : 1) : m[2]) / 2 / d; if (MANA.k < .05) MANA.hw = MANA.hwT; MANA.to = 1;
+  mieta(y, p, sec, yuru);
 }
 const _mv2 = new THREE.Vector3();
 function manaYame() { if (!MANA.on) return; MANA.on = null; MANA.to = 0; AUD.setSizuka(1, .5); if (!SOTO) KS.kurasu(0); }
-async function manazasi(b, sl, D, line, acts) {
-  MANA.on = b; MANA.x = me.pos.x; MANA.z = me.pos.z; MANA.sl = sl; MANA.te = 0; MANA.hw1 = 0; KS.kurasu(D.kurasa); me.userLook = true; const tk = MANA.tk = (MANA.tk || 0) + 1;
-  for (const d of D.dan) if (d.damaru) DAMARI.add(d.t);
-  const ok = await talkKeep([...D.dan.map(d => d.t)], acts, (t, n) => { const d = D.dan[n]; if (MANA.on !== b || MANA.tk !== tk) return; AUD.setSizuka(d.oto, .8); if (RM) return;
-    d.me.reduce((w, m, i) => { setTimeout(() => { if (MANA.on === b && MANA.tk === tk && !MANA.te) manaMuku(b, sl, m, d.sec[i]); }, w); return w + d.sec[i] * 1000; }, 0); });
+async function manazasi(b, sl, D, line, acts, ato) {   // ato＝見終えたあとに（生き物が絵から出てくる など）
+  MANA.on = b; MANA.x = me.pos.x; MANA.z = me.pos.z; MANA.sl = sl; MANA.te = 0; { const nar = innerWidth / innerHeight < .8; manaKaku(b, sl, .5, .5); MANA.hw1 = (sl.ww || sl.mw) * Math.min(...D.dan.flatMap(d => d.me.map(m => nar ? m[3] || m[2] * (m[2] < .9 ? .62 : 1) : m[2]))) / 2 / _mv.distanceTo(camera.position); } KS.kurasu(D.kurasa || 0); me.userLook = true; const tk = MANA.tk = (MANA.tk || 0) + 1;
+  for (const d of D.dan) { if (d.damaru) DAMARI.add(d.t); if (d.ms) MACHI.set(d.t, d.ms); }
+  const ok = await talkKeep([...D.dan.map(d => d.t)], acts, (t, n) => { const d = D.dan[n]; if (MANA.on !== b || MANA.tk !== tk) return; if (!sl.hiroma) AUD.setSizuka(d.oto ?? 1, .8); MANA.hz = d.hz || 1.5; if (RM) return;
+    d.me.reduce((w, m, i) => { setTimeout(() => { if (MANA.on === b && MANA.tk === tk && !MANA.te) manaMuku(b, sl, m, d.sec[i], d.yuru); }, w); return w + d.sec[i] * 1000; }, 0); });
   if (!ok || MANA.tk !== tk) return ok;
-  MANA.itta.add(b); await sleep(1400);   // しずけさを、ひと息
+  MANA.itta.add(sl.hiroma || b); await sleep(1400);   // しずけさを、ひと息
   while (MANA.on === b && MANA.tk === tk && MANA.te && performance.now() - MANA.te < 9000) await sleep(300);   // 自分の目でたどっているあいだは、待つ
   if (MANA.tk !== tk || MANA.on !== b) return false;
-  manaYame(); { const y = manaKaku(b, sl, .5, .5)[0], q = .155 + (innerWidth < innerHeight * .8 ? .085 : 0); if (RM) { me.yaw = y; me.pitch = q; } else mieta(y, q, 1.3); } return sayQ([line, T.idle.twice].filter(Boolean));
+  manaYame(); { const y = manaKaku(b, sl, .5, .5)[0], q = .155 + (innerWidth < innerHeight * .8 ? .085 : 0); if (RM) { me.yaw = y; me.pitch = q; } else mieta(y, q, 1.3); } if (ato) return ato(); return sayQ([line, T.idle.twice].filter(Boolean));
 }
 function talkKeep(lines, acts, before) { talkKind = "work"; curActs = () => acts; setActs(acts); $("guide").hidden = false; if ($("guide").classList.contains("folded")) fold(false); return sayQ(lines, { before }); }
 function manaTick(dt) {
   if (MANA.on && (me.path.length || Math.hypot(me.pos.x - MANA.x, me.pos.z - MANA.z) > .3 || talkKind !== "work" || !$("panel").hidden || tour.on && !tour.susp)) manaYame();
   const d = MANA.to - MANA.k, h = MANA.hwT - MANA.hw; if (!d && !h) return;
-  MANA.k = Math.abs(d) < .002 ? MANA.to : MANA.k + d * (1 - Math.exp(-dt * (MANA.to ? 2.2 : 3.6))); MANA.hw = Math.abs(h) < 1e-4 ? MANA.hwT : MANA.hw + h * (1 - Math.exp(-dt * 1.5)); setFov();
+  MANA.k = Math.abs(d) < .002 ? MANA.to : MANA.k + d * (1 - Math.exp(-dt * (MANA.to ? 2.2 : 3.6))); MANA.hw = Math.abs(h) < 1e-4 ? MANA.hwT : MANA.hw + h * (1 - Math.exp(-dt * (MANA.te ? 1.5 : MANA.hz || 1.5))); setFov();
 }
 // 目の向きを、そっと動かす（歩きながらでも）。なぞったら止める
-function mieta(yaw, pitch, sec) {
+function mieta(yaw, pitch, sec, yuru) {
   const y0 = me.yaw, p0 = me.pitch, t0 = performance.now(), n = miage.n = (miage.n || 0) + 1, dy = wrapA(yaw - y0);
   if (RM) { me.pitch = pitch; return; }
-  const s = () => { if (n !== miage.n || dragging) return; const t = Math.min(1, (performance.now() - t0) / (sec * 1000)), k = 1 - (1 - t) ** 3; me.yaw = y0 + dy * k; me.pitch = p0 + (pitch - p0) * k; if (t < 1) requestAnimationFrame(s); }; requestAnimationFrame(s);
+  const s = () => { if (n !== miage.n || dragging) return; const t = Math.min(1, (performance.now() - t0) / (sec * 1000)), k = yuru ? t * t * (3 - 2 * t) : 1 - (1 - t) ** 3; me.yaw = y0 + dy * k; me.pitch = p0 + (pitch - p0) * k; if (t < 1) requestAnimationFrame(s); }; requestAnimationFrame(s);
 }
 let SOTO = 0;   // 「外で会うなら」：1＝窓の見える所へ下がっている、2＝見上げている
 let KO = null;   // いま鳴っている景の音
@@ -946,7 +986,8 @@ function bump() {
 // ---------------------------------------------------------------- 碧の声と字幕（字幕＝話すことばそのもの）
 const SP = { tok: 0, playing: false, paused: false, cur: "", resolve: null, timer: null, t0: 0, rest: 0 };
 const voiceOn = () => AUD.ctx && !AUD.muted && $("optVoice").checked;
-const est = t => 900 + t.length * 135;
+const MACHI = new Map();   // 声のない字幕を、目の動きに合わせて長めに出す
+const est = t => MACHI.get(t) || 900 + t.length * 135;
 function setTalking(on) {
   $("guide").classList.toggle("talking", on);
   // 2026-10-07 本人「話し終わったら自動でたたむ（小さな印だけ残し、押すと開く）」。案内の途中（順に巡る）はたたまない
@@ -1235,6 +1276,7 @@ function pick(x, y) {
     walkTo(q); return;
   }
   if (MANA.on && h.object.userData?.bay === MANA.on && h.object.userData.slot === MANA.sl) { manaFure(h.point); return; }   // 絵の中では、触れた所へ目が行く（札は下のボタンから）
+  if (MANA.on && MANA.on === MANA.it?.mb && (h.object.userData?.anim || h.object.userData?.animPart) === MANA.it) { manaFure(h.point); return; }
   if (h.object.userData?.bay) { approach(h.object.userData.bay, h.object.userData.slot); return; }
   if (h.object.userData?.book != null) { approachBook(h.object.userData.book); return; }
   if (h.object.userData?.warp) { goWarp(); return; }
@@ -1317,8 +1359,8 @@ function approach(bay, sl, then) {
     if (then) { openPanel(bay.k, sl?.w); then(); return; }
     const line = T.work[workKey(bay, sl.w)], MZ = MANAZASI[workKey(bay, sl.w)];
     const acts = [["札をひらく", () => openPanel(bay.k, sl.w), true], ...sotoAct(bay, sl), ...(tour.susp ? [["案内の続きへ", resumeTour]] : []), ["自由に歩く", () => { A.goal = null; A.look = null; A.point = 0; freeTalk(T.idle.free); }]];
-    const rel = bindCreatures(roomCreatures(bay.r.slug, bay.k.id, sl.w.f)); keiIma = null;   // ここからは、この絵のボタン（前の景のものに、話の切れ目で替わらないように）
-    if (MZ) { talkAt = { i: bay.r.i, j: bay.k.j }; hanasi = { k: bay.k, x: v.x, z: v.z, t: 0 }; manazasi(bay, sl, MZ, line, acts).then(rel); return; }
+    const deru = () => bindCreatures(roomCreatures(bay.r.slug, bay.k.id, sl.w.f)), rel = MZ ? null : deru(); keiIma = null;   // ここからは、この絵のボタン（前の景のものに、話の切れ目で替わらないように）
+    if (MZ) { talkAt = { i: bay.r.i, j: bay.k.j }; hanasi = { k: bay.k, x: v.x, z: v.z, t: 0 }; manazasi(bay, sl, MZ, line, acts, () => { const rel = deru(); return sayQ([line, T.idle.twice].filter(Boolean)).then(rel); }); return; }
     talk(line ? [line, T.idle.twice] : [T.idle.twice], acts).then(rel); talkKind = "work"; talkAt = { i: bay.r.i, j: bay.k.j }; hanasi = { k: bay.k, x: v.x, z: v.z, t: 0 }; miage(.155);
   });
 }
