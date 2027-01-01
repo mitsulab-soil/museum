@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { esc, fname, licHTML, credit } from "./common.js";
 import { LIB, libWalkable, buildLibrary, createReader, bookList } from "./library.js?v=20261225c";
-import { createExhibit } from "./anim3d.js?v=20261225c";
+import { createExhibit } from "./anim3d.js?v=20270101a";
 import { createHolo } from "./holo.js?v=20261225c";
 import { createHall, FUDA_H } from "./hall.js?v=20261225c";
 import { createKeisora } from "./keisora.js?v=20261225c";
@@ -413,7 +413,7 @@ function getAoi() {
   return { pos: new THREE.Vector3(A.pos.x, 0, A.pos.z), hand: palm || new THREE.Vector3(A.pos.x, 1.1, A.pos.z), head: hd ? hd.getWorldPosition(_hd).clone() : new THREE.Vector3(A.pos.x, 1.5, A.pos.z) };
 }
 const EX = createExhibit({ THREE, world, rooms, FACES, WF, R, OBST, hall: H, clickables, camera, getRM: () => RM, getAoi,
-  labelCard: (a, r, wm) => labelCard(animWork(a).w || { title: a.name }, wm, true), onEvent: crEvent, onLanded: it => { if (guideIt === it) guideIt = null; } });
+  labelCard: (a, r, wm) => labelCard(animWork(a).w || { title: a.name }, wm, true), onEvent: crEvent, kumu: o => renderer.compileAsync(o, camera, scene).catch(() => {}), e: t => renderer.initTexture(t), onLanded: it => { if (guideIt === it) guideIt = null; } });
 // 部屋の中の絵からも生きものが抜け出る（2026-10-08 本人）：data/anim.js の切り抜きのうち、その絵が部屋の景に掛かっているもの（CC0／PD だけ）
 for (const a of window.ANIM || []) {
   const r = rooms.find(x => x.slug === a.room), k = r?.kei.find(x => x.id === a.kei), bay = k?.bay; if (!bay) continue;
@@ -465,6 +465,7 @@ const OUTSIDE = {
 OUTSIDE.suzume2 = OUTSIDE.suzume3 = OUTSIDE.suzume; OUTSIDE.tsubame2 = OUTSIDE.tsubame;
 let guideIt = null;
 function animTapped(it) {
+  EX.shitaku(it);   // 歩いているあいだに、出てくる生き物の立体を組んでおく
   if (tour.on && !tour.susp) suspendTour();
   intro.tok++; closeAll();
   const { k, w } = animWork(it.a), L = (T.anim || {})[it.a.id] || {};
@@ -735,6 +736,7 @@ function exploreTick(dt) {
   }
   if (mode !== "walk" || space !== "museum" || (tour.on && !tour.susp) || warping || !$("panel").hidden || !$("map").hidden) { explore.still = 0; return; }
   if (me.path.length || keys.size || joy.on || dragging || (SP.resolve && talkKind !== "greet")) { explore.still = 0; return; }
+  if (MANA.on) { explore.still = 0; return; }   // 絵の中にいるあいだは、つぎの話を始めない
   explore.still += dt; if (explore.still < .8) return;
   const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), koko = region(me.pos.x, me.pos.z), mk = kabeMuki() ? mukauKei() : null; let best = null, bd = 1e9;
   if (koko.kind !== "room") return;
@@ -762,7 +764,8 @@ function explainBay(b) {
   curActs = () => [["札をひらく", () => openPanel(b.k, b.slots[0]?.w), true], ...sotoAct(b), ["⏭", skipLine, false, "このことばをとばす"], ...(innerWidth < 600 ? [] : [["部屋をえらぶ", openMap]])];
   setActs(curActs()); $("guide").hidden = false; if ($("guide").classList.contains("folded")) fold(false);
   const rel = bindCreatures(roomCreatures(b.r.slug, b.k.id));
-  sayQ([...K.lines, K.side], { before: (t, n) => { A.point = n === 1 ? 1 : 0; A.talkT = 0; } }).then(ok => { rel(); if (ok) { A.point = 0; keiIma = b; curActs = () => keiIma ? keiActs(keiIma) : freeActs(); setActs(curActs()); } });
+  const kiita = MANA.itta.has(b) ? Object.entries(MANAZASI).filter(([k]) => k.startsWith(`${b.r.slug}/${b.k.id}/`)).flatMap(([, D]) => D.dan.map(d => d.t)) : [];   // 絵の中で聞いた文は、くり返さない
+  sayQ([...K.lines, K.side].filter(t => !kiita.includes(t)), { before: (t, n) => { A.point = n === 1 ? 1 : 0; A.talkT = 0; } }).then(ok => { rel(); if (ok) { A.point = 0; keiIma = b; curActs = () => keiIma ? keiActs(keiIma) : freeActs(); setActs(curActs()); } });
 }
 // ---------------------------------------------------------------- 景の空と「外で会うなら」（2026-12-25 採点「実際の景色へ向けた問いがない」「受けとり方が変わる場面がない」）
 //   碧が話している景の雨・風・雪・月・日が、その部屋のガラスの天井と窓に出る。「外で会うなら」を押すと、一歩下がって窓を見上げ、借りた録音があれば聞こえ、外で試すこと（解説の「やってみる」の文）が字幕に出る
@@ -770,6 +773,7 @@ let keiIma = null;   // 話し終えて、まだその前にいる景
 const sotoAct = (b, sl) => b.k.invite ? [["外で会うなら", () => sotoMiru(b, sl)]] : [];
 const keiActs = b => [["札をひらく", () => openPanel(b.k, b.slots[0]?.w), true], ...sotoAct(b), ["部屋をえらぶ", openMap]];
 function keisoraTick(dt) {
+  manaTick(dt);
   const z = region(me.pos.x, me.pos.z), i = z.kind === "room" ? z.i : -1; let k = null;
   if (i >= 0) { if (talkAt && talkAt.i === i) k = rooms[i].kei[talkAt.j]; else { const q = KS.kei; k = q && q.room === i && q.bay && Math.hypot(me.pos.x - q.bay.center.x, me.pos.z - q.bay.center.z) < 8.5 ? q : null; } }
   KS.tick(dt, i, k);
@@ -777,6 +781,62 @@ function keisoraTick(dt) {
   if (dragging) YORI.to = 0;   // 見まわすときは、寄りだけをほどく（灯は落としたまま、ガラスの天井も見上げられる）
   { const d = YORI.to - YORI.k; if (Math.abs(d) > .002) { YORI.k = RM ? YORI.to : YORI.k + d * (1 - Math.exp(-dt * (YORI.to ? 1.1 : 3.2))); if (Math.abs(YORI.to - YORI.k) < .003) YORI.k = YORI.to; setFov(); } }
   if (keiIma && !SP.resolve && Math.hypot(me.pos.x - keiIma.center.x, me.pos.z - keiIma.center.z) > 8.5) { keiIma = null; curActs = freeActs; setActs(freeActs()); }
+}
+// ---------------------------------------------------------------- 描いた人のまなざし（2027-01-01）：絵に触れると、額が画面の外へ消えるまで寄り、札の文のとおりに、絵の中を目がたどる
+//   前は、触れても「だれの・何年・どこの所蔵」だけで、何が描かれているかは札の中の「絵をくわしく」まで三手かかった。まず一枚（広重《蒲原 夜之雪》）で。文は作品の札の文のまま
+//   me＝[絵の左からの割合, 上からの割合, 画面の横に入る絵の幅の割合]。縦長の画面は、幅を狭めて同じ所を見る
+const MANAZASI = { "yuki/dokayuki/1": { kurasa: .55, dan: [
+  { t: "夜、深く積もった雪の坂を、三人がそれぞれの方へ黙って歩く。", me: [[.38, .70, .46], [.72, .69, .46]], sec: [2.3, 2.9], oto: .5 },
+  { t: "降り積もる雪は音を吸うから、版画なのに静けさが聞こえる。", me: [[.60, .36, .58]], sec: [3.6], oto: 0 },
+  { t: "蒲原宿はいまの静岡市で、実際には雪のまれな土地。この深い夜の雪は、広重の心象ともいわれる。", me: [[.5, .57, 1.12]], sec: [5], oto: 0, damaru: 1 }] } };
+async function manaE(sl) {   // 寄ってもぼけないよう、歩いているあいだに、もとの大きさの図版へ替える
+  if (sl.komakai || !sl.w.f) return; sl.komakai = true;
+  try { const im = await loadImg(sl.w.f); for (let i = 0; i < 40 && !sl.tex; i++) await sleep(100); if (!sl.tex || im.naturalWidth <= sl.tex.image.width) return; const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext("2d").drawImage(im, 0, 0); sl.tex.dispose(); sl.tex.image = c; sl.tex.needsUpdate = true; renderer.initTexture(sl.tex); } catch (e) { sl.komakai = false; }
+}
+const _mv = new THREE.Vector3();
+const manaTakasa = sl => (sl.ww || sl.mw) * (sl.tex ? sl.tex.image.height / sl.tex.image.width : .667);
+function manaKaku(b, sl, u, v) {   // 絵の中の一点（左から u・上から v）を見る向き
+  _mv.set(sl.x + (u - .5) * (sl.ww || sl.mw), sl.y + (.5 - v) * manaTakasa(sl), 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), b.facing).add(_mv2.copy(b.center).setY(b.g.position.y));
+  const dx = _mv.x - me.pos.x, dz = _mv.z - me.pos.z; return [Math.atan2(-dx, -dz), Math.atan2(_mv.y - camera.position.y, Math.hypot(dx, dz))];
+}
+function manaHaba(b, sl) {   // 壁が見えない範囲（左から・上から、それぞれ端からの割合）
+  manaKaku(b, sl, .5, .5); const fu = MANA.hwT * _mv.distanceTo(camera.position) / (sl.ww || sl.mw), fv = fu * (sl.ww || sl.mw) / camera.aspect / manaTakasa(sl);
+  return [clamp(fu * 1.05, .1, .5), clamp(fv * .97, .14, camera.aspect < .8 ? .34 : .5)];
+}
+// 自分の目でたどる：なぞると寄ったまま絵の中を動き（絵の外へは出ない）、触れると、そこへ目が行く。九秒触れなければ、額の前へもどる
+function manaTe() {
+  const b = MANA.on, sl = MANA.sl; miage.n = (miage.n || 0) + 1; if (!MANA.te) MANA.hwT = Math.min(MANA.hwT, MANA.hw1); MANA.te = performance.now();
+  const [hu, hv] = manaHaba(b, sl), [y0, p0] = manaKaku(b, sl, hu, hv), [y1, p1] = manaKaku(b, sl, 1 - hu, 1 - hv); me.yaw += clamp(wrapA(me.yaw - y0), wrapA(y1 - y0), 0) - wrapA(me.yaw - y0); me.pitch = clamp(me.pitch, p1, p0);
+}
+function manaFure(p) {
+  const b = MANA.on, sl = MANA.sl; _mv.copy(p).sub(_mv2.copy(b.center).setY(b.g.position.y)).applyAxisAngle(new THREE.Vector3(0, 1, 0), -b.facing);
+  const u0 = (_mv.x - sl.x) / (sl.ww || sl.mw) + .5, v0 = .5 - (_mv.y - sl.y) / manaTakasa(sl); if (!MANA.te) MANA.hwT = Math.min(MANA.hwT, MANA.hw1); MANA.te = performance.now(); MANA.to = 1;
+  const [hu, hv] = manaHaba(b, sl), u = clamp(u0, hu, 1 - hu), v = clamp(v0, hv, 1 - hv), [y, q] = manaKaku(b, sl, u, v); RM ? (me.yaw = y, me.pitch = q) : mieta(y, q, .9);
+}
+function manaMuku(b, sl, m, sec) {   // 絵の中の一点へ、目を向けて寄る
+  const ww = sl.ww || sl.mw, nar = innerWidth / innerHeight < .8;
+  const [y, p] = manaKaku(b, sl, m[0], m[1]), d = _mv.distanceTo(camera.position);
+  MANA.hwT = ww * m[2] * (nar && m[2] < .9 ? .62 : 1) / 2 / d; if (!MANA.hw1) MANA.hw1 = MANA.hwT; if (MANA.k < .05) MANA.hw = MANA.hwT; MANA.to = 1;
+  mieta(y, p, sec);
+}
+const _mv2 = new THREE.Vector3();
+function manaYame() { if (!MANA.on) return; MANA.on = null; MANA.to = 0; AUD.setSizuka(1, .5); if (!SOTO) KS.kurasu(0); }
+async function manazasi(b, sl, D, line, acts) {
+  MANA.on = b; MANA.x = me.pos.x; MANA.z = me.pos.z; MANA.sl = sl; MANA.te = 0; MANA.hw1 = 0; KS.kurasu(D.kurasa); me.userLook = true; const tk = MANA.tk = (MANA.tk || 0) + 1;
+  for (const d of D.dan) if (d.damaru) DAMARI.add(d.t);
+  const ok = await talkKeep([...D.dan.map(d => d.t)], acts, (t, n) => { const d = D.dan[n]; if (MANA.on !== b || MANA.tk !== tk) return; AUD.setSizuka(d.oto, .8); if (RM) return;
+    d.me.reduce((w, m, i) => { setTimeout(() => { if (MANA.on === b && MANA.tk === tk && !MANA.te) manaMuku(b, sl, m, d.sec[i]); }, w); return w + d.sec[i] * 1000; }, 0); });
+  if (!ok || MANA.tk !== tk) return ok;
+  MANA.itta.add(b); await sleep(1400);   // しずけさを、ひと息
+  while (MANA.on === b && MANA.tk === tk && MANA.te && performance.now() - MANA.te < 9000) await sleep(300);   // 自分の目でたどっているあいだは、待つ
+  if (MANA.tk !== tk || MANA.on !== b) return false;
+  manaYame(); { const y = manaKaku(b, sl, .5, .5)[0], q = .155 + (innerWidth < innerHeight * .8 ? .085 : 0); if (RM) { me.yaw = y; me.pitch = q; } else mieta(y, q, 1.3); } return sayQ([line, T.idle.twice].filter(Boolean));
+}
+function talkKeep(lines, acts, before) { talkKind = "work"; curActs = () => acts; setActs(acts); $("guide").hidden = false; if ($("guide").classList.contains("folded")) fold(false); return sayQ(lines, { before }); }
+function manaTick(dt) {
+  if (MANA.on && (me.path.length || Math.hypot(me.pos.x - MANA.x, me.pos.z - MANA.z) > .3 || talkKind !== "work" || !$("panel").hidden || tour.on && !tour.susp)) manaYame();
+  const d = MANA.to - MANA.k, h = MANA.hwT - MANA.hw; if (!d && !h) return;
+  MANA.k = Math.abs(d) < .002 ? MANA.to : MANA.k + d * (1 - Math.exp(-dt * (MANA.to ? 2.2 : 3.6))); MANA.hw = Math.abs(h) < 1e-4 ? MANA.hwT : MANA.hw + h * (1 - Math.exp(-dt * 1.5)); setFov();
 }
 // 目の向きを、そっと動かす（歩きながらでも）。なぞったら止める
 function mieta(yaw, pitch, sec) {
@@ -829,13 +889,19 @@ function atmoTick(dt) {
 const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
 const AUD = {
   ctx: null, master: null, amb: null, vbus: null, voice: null, an: null, cur: null, muted: store.get("smm-mute", false), bufs: new Map(), els: new Map(), duck: 1,
+  // 2027-01-01 はじめて触れた時に 0.06〜0.12 秒止まっていた（音の仕組みを、その場で立てていた）→ だれも触れていない間に組んでおき（鳴らさない）、触れた時は起こすだけ
+  shitaku() {
+    if (this.ctx || this.made) return; const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    const m = this.made = { ctx: new C(), v: new Audio() }, ctx = m.ctx; m.v.preload = "auto"; m.v.src = SILENT; m.an = null;
+    m.vbus = ctx.createGain(); m.vbus.gain.value = 1.15;
+    try { const s = ctx.createMediaElementSource(m.v); m.an = ctx.createAnalyser(); m.an.fftSize = 512; s.connect(m.an); m.an.connect(m.vbus); } catch {}
+  },
   init() {
     if (this.ctx) { this.ctx.resume?.(); return; }
-    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-    const ctx = this.ctx = new C(); this.master = ctx.createGain(); this.master.gain.value = this.muted ? 0 : 1; this.master.connect(ctx.destination);
-    this.amb = ctx.createGain(); this.amb.connect(this.master); this.vbus = ctx.createGain(); this.vbus.gain.value = 1.15; this.vbus.connect(this.master);
-    const v = this.voice = new Audio(); v.preload = "auto"; v.src = SILENT; v.play().catch(() => {});
-    try { const s = ctx.createMediaElementSource(v); this.an = ctx.createAnalyser(); this.an.fftSize = 512; s.connect(this.an); this.an.connect(this.vbus); } catch {}
+    this.shitaku(); const m = this.made; if (!m) return; this.made = null;
+    const ctx = this.ctx = m.ctx; this.master = ctx.createGain(); this.master.gain.value = this.muted ? 0 : 1; this.master.connect(ctx.destination);
+    this.amb = ctx.createGain(); this.amb.connect(this.master); this.vbus = m.vbus; this.vbus.connect(this.master);
+    this.an = m.an; this.voice = m.v; m.v.play().catch(() => {});
     this.td = new Uint8Array(512); ctx.resume?.();
   },
   setMute(m) { this.muted = m; store.set("smm-mute", m); if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, .08); AU.muted = m; $("muteBtn").innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (m ? '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6"/>' : '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/>') + "</svg><span>音</span>"; $("muteBtn").setAttribute("aria-pressed", String(m)); $("muteBtn").setAttribute("aria-label", m ? "音を出す" : "音を消す"); },
@@ -863,7 +929,8 @@ const AUD = {
       g.gain.setTargetAtTime(vol, this.ctx.currentTime, .9);
     } catch (e) { console.warn("部屋の音を鳴らせませんでした", a.f, e?.message || e); }
   },
-  setDuck(d) { if (!this.ctx || d === this.duck) return; this.duck = d; this.amb.gain.setTargetAtTime(d, this.ctx.currentTime, .25); },
+  setDuck(d) { if (!this.ctx || d === this.duck) return; this.duck = d; this.amb.gain.setTargetAtTime(d * this.sizuka, this.ctx.currentTime, .25); },
+  sizuka: 1, setSizuka(v, sec = .7) { if (v === this.sizuka) return; this.sizuka = v; if (this.ctx) this.amb.gain.setTargetAtTime(this.duck * v, this.ctx.currentTime, sec); },   // 部屋の音そのものを遠ざける（雪が音を吸う絵の中）
   level() { if (!this.an || !SP.playing) return 0; this.an.getByteTimeDomainData(this.td); let s = 0; for (let k = 0; k < this.td.length; k += 4) { const x = (this.td[k] - 128) / 128; s += x * x; } return Math.sqrt(s / (this.td.length / 4)); },
 };
 
@@ -969,8 +1036,10 @@ const keys = new Set();
 let _vOff = -1, _hOff = 0;
 // 2027-01-01 はじめの画の上で押せるようにした。画が消えるまでは画と同じ眺めを保ち（k＝0）、消えたら今の場所と向きへなめらかに移る（k→1）
 const AWA = { k: 1, t: 0, p: new THREE.Vector3(), q: new THREE.Quaternion(), tap: null };
+const MANA = { itta: new Set(), k: 0, to: 0, hw: 1, hwT: 1, on: null };   // 絵の中のまなざし：k＝寄りの度合い、hw＝見える横幅の半分（tan）
 const YORI = { k: 0, to: 0 };   // 窓へ寄る度合い（「外で会うなら」のあいだだけ 1 へ）
 function setFov() { const a = innerWidth / innerHeight; camera.fov = a < .8 ? 72 - 12 * YORI.k : a < 1.2 ? 66 - 10 * YORI.k : 58 - 8 * YORI.k; camera.aspect = a;
+  if (MANA.k > 0) { const t0 = Math.tan(camera.fov * Math.PI / 360), t1 = Math.min(t0, MANA.hw / a); camera.fov = Math.atan(t0 * Math.pow(t1 / t0, MANA.k)) * 360 / Math.PI; }   // 絵の中へ寄る（描いた人のまなざし）
   const g = document.getElementById("guide"), gh = innerWidth <= 760 && g && !g.hidden && !g.classList.contains("folded") ? Math.min(innerHeight * .2, g.getBoundingClientRect().height + 12) : 0, k = Math.round(gh * .8 * AWA.k);
   _vOff = k; if (k > 0 || _hOff) camera.setViewOffset(innerWidth, innerHeight + k, _hOff, k, innerWidth, innerHeight); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }
 // 2026-12-25 PC で札をひらいているあいだは、札の幅の半分だけ景色を左へ寄せる（絵の右半分が札に隠れていた）。押す判定も同じ投影で合う
@@ -1117,7 +1186,7 @@ stage.addEventListener("pointermove", e => {
   if (!down || e.pointerId !== down.id) { hover(e); return; }
   const dx = e.clientX - down.x, dy = e.clientY - down.y; down.max = Math.max(down.max, Math.hypot(dx, dy));
   if (!dragging && down.max > TAP_PX && !down.multi) { dragging = true; me.userLook = true; stage.setPointerCapture?.(e.pointerId); }
-  if (dragging) { const k = (isTouch ? 1.6 : 1.2) * camera.fov / 60 / innerHeight * 1.4; me.yaw = down.yaw + dx * k; me.pitch = clamp(down.pitch + dy * k, -.55, .5); }
+  if (dragging) { const k = (isTouch ? 1.6 : 1.2) * camera.fov / 60 / innerHeight * 1.4; me.yaw = down.yaw + dx * k; me.pitch = clamp(down.pitch + dy * k, -.55, .5); if (MANA.on) manaTe(); }
 });
 addEventListener("pointerup", e => {
   touches = Math.max(0, touches - 1);
@@ -1165,6 +1234,7 @@ function pick(x, y) {
     if (!q || Math.hypot(q.x - c.x, q.z - c.z) < .5) { const bk = backStep(); if (bk) { walkTo(bk, true); return; } toast("そこへは行けません"); return; }
     walkTo(q); return;
   }
+  if (MANA.on && h.object.userData?.bay === MANA.on && h.object.userData.slot === MANA.sl) { manaFure(h.point); return; }   // 絵の中では、触れた所へ目が行く（札は下のボタンから）
   if (h.object.userData?.bay) { approach(h.object.userData.bay, h.object.userData.slot); return; }
   if (h.object.userData?.book != null) { approachBook(h.object.userData.book); return; }
   if (h.object.userData?.warp) { goWarp(); return; }
@@ -1236,6 +1306,8 @@ const workKey = (bay, w) => `${bay.r.slug}/${bay.k.id}/${bay.k.works.indexOf(w)}
 // 作品は二段で押す：一度目＝正面へ寄って、碧がその作品の話をする。二度目（近くにいるとき）＝札をひらく
 function approach(bay, sl, then) {
   if (tour.on && !tour.susp) suspendTour();
+  for (const it of roomCreatures(bay.r.slug, bay.k.id, sl?.w?.f)) EX.shitaku(it);
+  if (sl && MANAZASI[workKey(bay, sl.w)]) manaE(sl);
   const { v, look } = standFor(bay, sl);
   if (Math.hypot(me.pos.x - v.x, me.pos.z - v.z) < 1.2) { me.yaw += wrapA(Math.atan2(-(look.x - me.pos.x), -(look.z - me.pos.z)) - me.yaw); openPanel(bay.k, sl?.w); then?.(); return; }
   if (eNoHanasi() && hanasi.k !== bay.k) hanasiYame(null);   // ほかの絵へ歩き出したら、前の絵の話はやめる
@@ -1243,9 +1315,10 @@ function approach(bay, sl, then) {
   A.look = look.clone(); A.point = 1; A.yoke = { look: A.look, t: 0, p: tonari(v, look, A.goal) }; if (A3?.dai) { A.goal = kobiSpot(bay, sl?.x || 0); A.yoke = null; }
   goTo(v, look, () => {
     if (then) { openPanel(bay.k, sl?.w); then(); return; }
-    const line = T.work[workKey(bay, sl.w)];
+    const line = T.work[workKey(bay, sl.w)], MZ = MANAZASI[workKey(bay, sl.w)];
     const acts = [["札をひらく", () => openPanel(bay.k, sl.w), true], ...sotoAct(bay, sl), ...(tour.susp ? [["案内の続きへ", resumeTour]] : []), ["自由に歩く", () => { A.goal = null; A.look = null; A.point = 0; freeTalk(T.idle.free); }]];
     const rel = bindCreatures(roomCreatures(bay.r.slug, bay.k.id, sl.w.f)); keiIma = null;   // ここからは、この絵のボタン（前の景のものに、話の切れ目で替わらないように）
+    if (MZ) { talkAt = { i: bay.r.i, j: bay.k.j }; hanasi = { k: bay.k, x: v.x, z: v.z, t: 0 }; manazasi(bay, sl, MZ, line, acts).then(rel); return; }
     talk(line ? [line, T.idle.twice] : [T.idle.twice], acts).then(rel); talkKind = "work"; talkAt = { i: bay.r.i, j: bay.k.j }; hanasi = { k: bay.k, x: v.x, z: v.z, t: 0 }; miage(.155);
   });
 }
@@ -1641,6 +1714,7 @@ function omote(stand, lookAt, tk, pitch) {   // 移るあいだの、目の向�
 }
 async function walkToKei(j, tk) {
   const r = rooms[tour.room], k = r.kei[j], bay = k.bay, rep = bay.slots[0];
+  for (const it of roomCreatures(r.slug, k.id)) EX.shitaku(it);
   const narrow = innerWidth / innerHeight < .8;
   const UP = new THREE.Vector3(0, 1, 0), sd = new THREE.Vector3(A.pos.x, 0, A.pos.z).sub(bay.center).applyAxisAngle(UP, -bay.facing).x > .3 ? 1 : -1;   // 2026-12-25：碧のいる側に立つ（いつも左だと、向かいの壁から回りこむあいだ、画面の外にいた）。くぎりの衝立にも重ならない
   A.goal = new THREE.Vector3(sd * (narrow ? .95 : 2.3), 0, narrow ? 1.35 : 1.75).applyAxisAngle(UP, bay.facing).add(bay.center); if (A3?.dai) A.goal = kobiSpot(bay, 0);
@@ -1974,7 +2048,7 @@ function showHint() {
   const off2 = e => { if (e.target === renderer.domElement) setTimeout(off, 1200); };
   addEventListener("pointerdown", off2); setTimeout(off, 9000);
 }
-let woke = false;
+let woke = false, sawatta = -9999; addEventListener("pointerdown", () => { sawatta = performance.now(); }, true);   // 触れた直後は、裏の支度を休む
 const OTO_EARLY = new URLSearchParams(location.search).get("mode") === "oto";
 // はじめの合図（2026-10-14 11 人：はじめの画面に「押すとはじまる」の合図がなかった）
 const startCue = (() => { const d = document.createElement("div"); d.id = "startCue"; d.setAttribute("aria-hidden", "true"); d.innerHTML = "<span style=\"display:block;font-size:1.05em;margin-bottom:4px\">ここを出たら、空か足もとに、絵と同じ色を一つ探してみてください。</span><small class=\"cueSub\">画面を押すと、こびっとの案内がはじまります（音が出ます）</small>";   /* 2026-11-22 問いを押す前から見せる */ const g = document.querySelector("#guide .txt"); g ? g.insertBefore(d, g.firstChild) : document.body.appendChild(d); return d; })();
@@ -2068,7 +2142,8 @@ let KB = null;
 warm.then(() => sleep(700)).then(async () => { if (OTO) return; const { createKobit } = await import("./kobit/kobit.js?v=20261228a");
   KB = await createKobit({ scene, camera, renderer, me, bays, W, region, getRM: () => RM, get: () => ({ space, mode, tojita: !$("panel").hidden || reader.isOpen || anySheet() }) }); window.__mu.KB = KB; })
   .catch(e => console.info("こびっとは、きょうはお休み：", e?.message ?? e));
-warm.then(() => { warmed = true; prog(100); enterWalk(); dispatchEvent(new Event("deta")); setTimeout(() => LIBW.kumu(), 400); if (innerWidth >= 700) addEventListener("pointerdown", () => setTimeout(showHint, 2500), { once: true }); else showHint();   /* 2026-11-22 PC の出だしで上の問い・札・碧と重なりうるさかった → 操作の札は一度押してから */
+warm.then(() => { warmed = true; prog(100); enterWalk(); dispatchEvent(new Event("deta")); setTimeout(() => LIBW.kumu(), 400);
+  setTimeout(() => AUD.shitaku(), 150); setTimeout(() => { const it = EX.items.find(x => x.a.id === "tsubame"); const m = () => { if (!it || RM) return; if (performance.now() - sawatta < 2500 || me.path.length || down) { setTimeout(m, 600); return; } (window.requestIdleCallback || setTimeout)(() => EX.shitaku(it)); }; m(); }, 5000);   /* 触れられる前の、手のあいた時に */ if (innerWidth >= 700) addEventListener("pointerdown", () => setTimeout(showHint, 2500), { once: true }); else showHint();   /* 2026-11-22 PC の出だしで上の問い・札・碧と重なりうるさかった → 操作の札は一度押してから */
   if (AWA.tap) requestAnimationFrame(() => requestAnimationFrame(() => { const t = AWA.tap; AWA.tap = null; if (!down && !me.path.length) pick(...t); }));
   requestAnimationFrame(() => requestAnimationFrame(() => { loader.hold = false; const cp = camera.position; loader.q.sort((a, b) => Math.hypot(a[0].center.x - cp.x, a[0].center.z - cp.z) - Math.hypot(b[0].center.x - cp.x, b[0].center.z - cp.z)); pump(); })); });
 

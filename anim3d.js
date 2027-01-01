@@ -182,6 +182,21 @@ export function createExhibit(o) {
   }
 
   // ---------------------------------------------------------------- 再生
+  function tukuruHalo(pt) { const G = pt.m3.G; pt.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: HALO_T(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); pt.halo.scale.setScalar(1.7); G.add(pt.halo); }   /* 2026-11-30 抜け出た生きものが影にまぎれない：ほのかな光の縁（体の大きさは変えない） */
+  function rittai(it, pt) { const img = pt.mat.uniforms.uMap.value.image; if (!img || !img.width) return false; pt.m3 = CR.make(it.a.style, img); pt.m3.G.position.y = -60; pt.m3.G.visible = false; world.add(pt.m3.G); pt.m3.G.traverse(m => { if (m.isMesh) { m.userData = { animPart: it }; clickables.push(m); } }); return true; }
+  // 2027-01-01 絵から抜け出る時に 0.2〜0.3 秒止まっていた（立体と材質を、出る瞬間に組んでいた）→ 出る前（手のあいた時・絵へ歩いているあいだ）に一羽ずつ組み、透ける時と透けない時の材質も並行で用意する
+  async function shitaku(it) {
+    if (it.sitaku || getRM()) return; it.sitaku = true;
+    for (const pt of it.parts) {
+      for (let i = 0; i < 40 && !pt.m3 && !rittai(it, pt); i++) await new Promise(r => setTimeout(r, 100));
+      if (!pt.m3 || it.state !== "rest") continue;
+      const G = pt.m3.G, seen = new Set(); if (!pt.halo) tukuruHalo(pt);
+      G.traverse(m => { if (m.isMesh) for (const x of [].concat(m.material)) for (const k of ["map", "normalMap", "roughnessMap", "alphaMap", "bumpMap"]) if (x[k]?.image && !seen.has(x[k])) seen.add(x[k]); });
+      for (const t of seen) { if (it.state !== "rest") break; o.e?.(t); await new Promise(r => setTimeout(r, 16)); }
+      for (const k of [1, .5]) { if (it.state !== "rest") break; pt.m3.setOpacity(k); G.visible = false; await o.kumu?.(G); }
+      if (it.state === "rest") pt.m3.setOpacity(0);
+    }
+  }
   function start(it, mode = "show") {
     if (it.state !== "rest") return false;
     it.state = "out"; it.mode = mode; it.t = 0; it.wait = 0;
@@ -332,7 +347,7 @@ export function createExhibit(o) {
     if (S.ph !== 4) pt.mat.uniforms.uOp.value = Math.min(1, t / .5);
     orient(pt, pos, F, !!(ground || st.wander || st.swim || st.dart));
     // 立体の生きもの（creatures3d.js）：平らな写しは絵から出る一瞬と、絵へもどる一瞬だけ。外にいるあいだは立体（2026-10-09 本人「3D をしっかり作り込んで」）
-    if (!pt.m3) { const img = pt.mat.uniforms.uMap.value.image; if (img && img.width) { pt.m3 = CR.make(sty, img); world.add(pt.m3.G); pt.m3.G.traverse(m => { if (m.isMesh) { m.userData = { animPart: it }; clickables.push(m); } }); } }
+    if (!pt.m3) rittai(it, pt);
     if (pt.m3) {
       let k3 = 1;
       if (S.ph === 0) k3 = smooth(Math.min(1, S.pt / .8));
@@ -340,7 +355,7 @@ export function createExhibit(o) {
       pt.mat.uniforms.uOp.value *= (1 - k3); pt.m3.setOpacity(k3);
       const G = pt.m3.G, L3 = pt.sc * Math.max(pt.bw, pt.bh) * (st.ground ? .95 : st.swim ? .95 : .8);
       G.scale.setScalar(L3); G.position.copy(pos);
-      if (!pt.halo) { pt.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: HALO_T(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); pt.halo.scale.setScalar(1.7); G.add(pt.halo); }   /* 2026-11-30 抜け出た生きものが影にまぎれない：ほのかな光の縁（体の大きさは変えない） */
+      if (!pt.halo) tukuruHalo(pt);
       pt.halo.material.opacity = k3 * .42;
       let F3 = F.clone(); if (ground || S.ph === 31 || S.ph === 5) F3.y = 0;
       if (S.ph === 31) { const c = camera.position.clone().sub(pos); c.y = 0; F3 = V(-c.z, 0, c.x).applyAxisAngle(UP, S.face || 0); }   // 手にとまったら、見る人に横顔を見せる（跳ねるたびに少し向きを変える）
@@ -450,5 +465,5 @@ export function createExhibit(o) {
   function react(it) { if (it.state === "rest") return false; it.react = .9; return true; }
   function abort(it) { for (const pt of it.parts) { pt.m.visible = false; pt.m3?.setOpacity(0); if (pt.halo) pt.halo.material.opacity = 0; pt.done = true; pt.hold = false; } it.state = "rest"; it.release = false; }
   const outs = () => [...items, ...roomItems].filter(it => it.state !== "rest" && it.cpos);
-  return { items, roomItems, attach, outs, watch: () => (watch && performance.now() - watch.t < 300 ? watch : null), tick, start, guide, release, abort, react, find: id => items.find(i => i.a.id === id) };
+  return { items, roomItems, attach, outs, watch: () => (watch && performance.now() - watch.t < 300 ? watch : null), tick, start, shitaku, guide, release, abort, react, find: id => items.find(i => i.a.id === id) };
 }
