@@ -593,7 +593,7 @@ async function hang(bay, sl) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANI; sl.ww = ww;
   const grp = new THREE.Group(); grp.position.set(sl.x, sl.y, 0); t.colorSpace = THREE.NoColorSpace;   // 絵の色は、もとの図版のまま出す
   const isArt = !sl.quote && w.t !== "photo", lw = Math.max(.62, Math.min(1.3, ww)), { waku: frame, e: img, fuda } = H.tenji(grp, ww, hh, t, { i: bay.r.i, art: isArt, akari: isArt, fuda: lw });
-  const lab = labelCard(w, lw); lab.material.color.setScalar(.88); lab.position.copy(fuda); grp.add(lab);
+  const lab = labelCard(w, lw); lab.material.color.setScalar(.88); lab.position.copy(fuda); grp.add(lab); sl.lab = lab;
   img.userData = frame.userData = { bay, slot: sl }; clickables.push(img, frame);
   try { await renderer.compileAsync(grp, camera, scene); } catch (e) {}   // 2026-11-03：額の材質を先に並列で（歩いている最中に止まらない）
   await upOne([t, lab.material.map]); if (!bay.near || sl.mesh) { grp.traverse(o => { if (o.isMesh) { o.geometry.dispose(); const i = clickables.indexOf(o); if (i >= 0) clickables.splice(i, 1); } }); t.dispose(); return; }
@@ -827,7 +827,49 @@ const MANAZASI = { "yuki/dokayuki/1": { kurasa: .55, dan: [
   // 荒野の黄昏：雲の帯を端から端へ流れ、地平の光へ下り、川で止まる。まわりの灯を落とす
   "taiyo/yuhi/5": { kurasa: .55, dan: [
     { t: "画面の上半分を、真紅と黒の雲の帯が横切る。", me: [[.74, .22, .5], [.27, .24, .5]], sec: [1.1, 2.9], yuru: 1 },
-    { t: "地平線の上だけが黄色く抜け、その下に紫の山並みと、空を映して赤く光る川。", me: [[.45, .60, .5], [.45, .68, .46], [.42, .82, .48, 0, .62]], sec: [2.2, 1.8, 2.6], yuru: 1 }] } };
+    { t: "地平線の上だけが黄色く抜け、その下に紫の山並みと、空を映して赤く光る川。", me: [[.45, .60, .5], [.45, .68, .46], [.42, .82, .48, 0, .62]], sec: [2.2, 1.8, 2.6], yuru: 1 }] },
+  // 2027-01-01 さらに八枚。michi＝点と点を止まらずに一筆でつなぐ（sec は全体の長さ）・otiru＝落ちるように速くなる
+  // 聖アントニウス堤の決壊：水といっしょに落ち、逃げる人と同じ向きに走り、さし出された手で止まる
+  "tsuchi/tsutsumi/4": { dan: [
+    { t: "画面の真ん中で、堤が切れている。", me: [[.5, .48, 1.15, .62]], sec: [2.4] },
+    { t: "切れ目から水が白く泡立ちながら手前へ落ち、その勢いは滝そのものに見える。", me: [[.74, .44, .5, .4], [.76, .56, .5, .4], [.70, .72, .5, .4], [.52, .78, .6, .45]], sec: [4.4], michi: 1, otiru: 1, ms: 6000, damaru: 1 },
+    { t: "切れ残った堤の上を、人びとが帽子と外套を風にあおられながら左へ走り、犬も駆ける。", me: [[.56, .42, .4, .34], [.34, .42, .4, .34]], sec: [4.6], michi: 1, ms: 6200, damaru: 1 },
+    { t: "右上の崩れかけた縁では、ひとりの男が身を乗り出して下の人の手をつかみ、引き上げている。", me: [[.86, .24, .38, .4, .2]], sec: [1.6], ms: 6400, damaru: 1 }] },
+  // マドゥ・マーダヴィー・ラーギニー：驚いた目。黒い空から、稲妻へ跳び、女へ跳ぶ。雨の音は、挙げた手のひらに来てから降りだす
+  "ame/varsha/3": { dan: [
+    { t: "空は一面の黒。", me: [[.80, .52, .36, .34]], sec: [2], oto: 0, ms: 2600, damaru: 1 },
+    { t: "そこに白い点線がいくつも垂れ、右上には赤と金の稲妻が折れる。", me: [[.45, .18, .7, .55], [.80, .16, .44, .40]], sec: [2.6, .2], oto: 0, hz: 7 },
+    { t: "赤い衣の女は片手を高く上げ、上半身をひねって立ち止まる。", me: [[.57, .47, .7, .5]], sec: [.35], oto: 0, hz: 7, ms: 4200, damaru: 1 },
+    { t: "美術館の解説は、稲妻とクジャクの声に驚いた女が足を止め、", me: [[.68, .29, .6, .5]], sec: [.35], oto: 0, hz: 7, ms: 4400, damaru: 1 },
+    { t: "モンスーンの最初の雨粒を感じて手を挙げているとする。", me: [[.63, .40, .36, .36]], sec: [1.4], oto: 1, ms: 5200, damaru: 1 }] },
+  // シムーンの接近：明るい右の空から、砂の壁のほうへ流されていく。最後は、伏せた人びとの低さで地面を這う
+  "kaze/scirocco/2": { dan: [
+    { t: "画面の左半分が、灰と紫の壁になって迫ってくる。", me: [[.60, .36, .6, .46], [.33, .44, .6, .46]], sec: [4.4], michi: 1 },
+    { t: "太陽は赤い円板になって砂の中へ沈み、右にはスフィンクスとピラミッド——スフィンクスは頭から肩までしか砂の上に出ていない（胴が掘り出されるのは20世紀に入ってからとされる）。", me: [[.39, .58, .42, .36], [.75, .50, .5, .5], [.67, .55, .42, .36]], sec: [2.9, 2.8, 3.5] },
+    { t: "手前ではらくだが膝を折って伏せ、人びとはその陰で荷を下ろし、身を低くしている。", me: [[.27, .79, .46, .38], [.48, .79, .46, .38], [.66, .76, .46, .38]], sec: [6], michi: 1, ms: 7000, damaru: 1 }] },
+  // 巴の雪：渦を巻いて人へ入っていき、渦のまま外へほどける
+  "yuki/jifubuki/5": { dan: [
+    { t: "見開き一面に小さな白い点が渦を巻き、黒い衣の上にまで降りかかる。", me: [[.66, .44, .62, .5], [.60, .66, .6, .48], [.42, .70, .58, .46], [.33, .54, .56, .44], [.38, .36, .54, .42], [.52, .34, .52, .42], [.56, .48, .5, .42], [.47, .56, .5, .42], [.42, .48, .5, .42]], sec: [5.3], michi: 1 },
+    { t: "中央に、大きな白い笠を目深にかぶり、杖にすがって身を折り曲げた人影がひとつだけ。", me: [[.38, .30, .5, .42], [.36, .62, .5, .42], [.44, .50, .62, .56]], sec: [1.7, 1.9, 2.4] },
+    { t: "題の「巴」は渦の形のこと——降る雪ではなく、巻く雪を描いている。", me: [[.44, .50, .6, .5], [.50, .40, .68, .54], [.58, .46, .8, .6], [.56, .58, .95, .64], [.46, .58, 1.1, .68], [.46, .5, 1.2, .8]], sec: [5.4], michi: 1, ms: 6800, damaru: 1 }] },
+  // 虎家図：こちらを見る目へ、じりじり寄る。それから、ほかの三頭の目と目を合わせ、朝日へ
+  "hyakkei/tora/6": { dan: [
+    { t: "縦一メートル七十センチの紙の中央に、灰褐色の地に黒い縞の大きな虎が座り、丸い黄色の目でこちらを見ている。", me: [[.5, .60, 2.2, 1.15], [.42, .54, 1.5, .85], [.37, .46, .8, .6]], sec: [8], michi: 1 },
+    { t: "肩のうしろに子虎が一頭よじ登り、足元にもう一頭、右下には輪の模様の豹が顔を出し、上に張り出した松の枝の間には赤い日。", me: [[.60, .46, .8, .6], [.28, .83, .8, .6], [.66, .83, .8, .6], [.52, .11, 1.1, .8]], sec: [2.5, 2.1, 2.2, 2.4] }] },
+  // どんぐりと南瓜：地面の南瓜から木の上へ、そこから男の鼻先へ落ちる。最後は、うつむく目の先の南瓜へ
+  "yasai/kabocha/3": { dan: [
+    { t: "題はラ・フォンテーヌの寓話（1679）と同じ。", me: [[.5, .5, 1.3, .8]], sec: [2.4] },
+    { t: "大きな南瓜は細い蔓に、小さなどんぐりは大樹に実る——その配分を訝った男の鼻先に、どんぐりが一粒落ちてくる話。", me: [[.70, .65, .5, .42], [.68, .16, .6, .46], [.55, .36, .42, .38]], sec: [2, 4.4, .6] },
+    { t: "手押し車の南瓜を前に、うつむいて考えこむ男の水彩。", me: [[.54, .37, .42, .38], [.62, .52, .5, .42], [.69, .65, .5, .42], [.56, .55, 1.05, .66]], sec: [5.4], michi: 1, ms: 6400, damaru: 1 }] },
+  // 三日月：月の弧を、上の先から下の先まで、ひと筆でなぞる
+  "tsuki/mikazuki/5": { dan: [
+    { t: "右上から左下へ、画面の対角を横切るように、白い細い月がひと弧。", me: [[.73, .17, .44, .38], [.77, .25, .44, .38], [.75, .36, .44, .38], [.69, .45, .44, .38], [.60, .53, .44, .38], [.50, .57, .44, .38], [.42, .58, .44, .38]], sec: [5.6], michi: 1 },
+    { t: "月の内側に黒い小さな影がひとつ——虫とも、風に飛ぶ一枝の葉とも見えるが、館の記載は題を「三日月」と言うだけで、この影が何かは書いていない。", me: [[.63, .38, .36, .34], [.63, .385, .36, .34], [.53, .40, 1.05, .72]], sec: [2.6, 3.6, 3.2], yuru: 1, hz: 1.2, ms: 10500, damaru: 1 }] },
+  // 北の光の中、スキーのサーミ：斜面を下り、光の筋を上へ下へたどり、霧の奥の群れへ細くなっていく
+  "taiyo/aurora/5": { dan: [
+    { t: "雪の斜面を、角の尖った赤い帽子（正面から三つの角が見える）をかぶった人がスキーで下りてくる。", me: [[.37, .53, .46, .38], [.38, .60, .6, .46], [.44, .65, .95, .56]], sec: [7], michi: 1 },
+    { t: "空は下が黄、上へゆくほど淡い緑、右手は桃色に移り、縦の筋が幾筋も立つ。", me: [[.30, .40, .56, .42], [.34, .14, .56, .42], [.48, .34, .56, .42], [.58, .14, .56, .42], [.74, .24, .56, .46]], sec: [6.6], michi: 1, ms: 7600, damaru: 1 },
+    { t: "谷にはトナカイ。手前に一頭が立ち、その奥にも頭を下げて立つ一頭。あとは雪の上に伏せ、霧の奥へ続いている。", me: [[.55, .74, .42, .36], [.66, .73, .40, .34], [.78, .71, .40, .34]], sec: [7], michi: 1, ms: 8600, damaru: 1 }] } };
 const manaKagi = a => `${a.room}/${a.kei}/${a.wi}`;
 async function manaE(sl) {   // 寄ってもぼけないよう、歩いているあいだに、もとの大きさの図版へ替える
   if (sl.komakai || !sl.w.f) return; sl.komakai = true;
@@ -860,11 +902,19 @@ function manaMuku(b, sl, m, sec, yuru) {   // 絵の中の一点へ、目を向�
   mieta(y, p, sec, yuru);
 }
 const _mv2 = new THREE.Vector3();
+function manaMichi(b, sl, d) {   // 点と点を、止まらずに一筆でつなぐ（Catmull-Rom）。途中で触れたら、そこで手をはなす
+  const ww = sl.ww || sl.mw, nar = innerWidth / innerHeight < .8, Q = d.me.map(m => [m[0], nar && m[4] || m[1], nar ? m[3] || m[2] : m[2]]), N = Q.length - 1, y0 = me.yaw, p0 = me.pitch, t0 = performance.now(), n = miage.n = (miage.n || 0) + 1, T = d.sec[0] * 1000;
+  MANA.to = 1; const s = () => {
+    if (n !== miage.n || dragging || MANA.on !== b || MANA.te) return; const e = performance.now() - t0, t = Math.min(1, e / T), k = (d.otiru ? t * t * (1.6 - .6 * t) : t * t * (3 - 2 * t) * .6 + t * .4) * N, i = Math.min(N - 1, Math.floor(k)), f = k - i, a = Q[Math.max(0, i - 1)], c = Q[i], g = Q[i + 1], h = Q[Math.min(N, i + 2)];
+    const at = j => .5 * (2 * c[j] + (g[j] - a[j]) * f + (2 * a[j] - 5 * c[j] + 4 * g[j] - h[j]) * f * f + (3 * c[j] - a[j] - 3 * g[j] + h[j]) * f ** 3), [y, p] = manaKaku(b, sl, at(0), at(1)), w = Math.min(1, e / 900), u = w * w * (3 - 2 * w);
+    MANA.hwT = ww * at(2) / 2 / _mv.distanceTo(camera.position); if (MANA.k < .05) MANA.hw = MANA.hwT; me.yaw = y0 + wrapA(y - y0) * u; me.pitch = p0 + (p - p0) * u; if (t < 1) requestAnimationFrame(s); }; s();
+}
 function manaYame() { if (!MANA.on) return; MANA.on = null; MANA.to = 0; AUD.setSizuka(1, .5); if (!SOTO) KS.kurasu(0); }
 async function manazasi(b, sl, D, line, acts, ato) {   // ato＝見終えたあとに（生き物が絵から出てくる など）
-  MANA.on = b; MANA.x = me.pos.x; MANA.z = me.pos.z; MANA.sl = sl; MANA.te = 0; { const nar = innerWidth / innerHeight < .8; manaKaku(b, sl, .5, .5); MANA.hw1 = (sl.ww || sl.mw) * Math.min(...D.dan.flatMap(d => d.me.map(m => nar ? m[3] || m[2] * (m[2] < .9 ? .62 : 1) : m[2]))) / 2 / _mv.distanceTo(camera.position); } KS.kurasu(D.kurasa || 0); me.userLook = true; const tk = MANA.tk = (MANA.tk || 0) + 1;
+  MANA.mita.add(sl.w); MANA.on = b; MANA.x = me.pos.x; MANA.z = me.pos.z; MANA.sl = sl; MANA.te = 0; { const nar = innerWidth / innerHeight < .8; manaKaku(b, sl, .5, .5); MANA.hw1 = (sl.ww || sl.mw) * Math.min(...D.dan.flatMap(d => d.me.map(m => nar ? m[3] || m[2] * (m[2] < .9 ? .62 : 1) : m[2]))) / 2 / _mv.distanceTo(camera.position); } KS.kurasu(D.kurasa || 0); me.userLook = true; const tk = MANA.tk = (MANA.tk || 0) + 1;
   for (const d of D.dan) { if (d.damaru) DAMARI.add(d.t); if (d.ms) MACHI.set(d.t, d.ms); }
-  const ok = await talkKeep([...D.dan.map(d => d.t)], acts, (t, n) => { const d = D.dan[n]; if (MANA.on !== b || MANA.tk !== tk) return; if (!sl.hiroma) AUD.setSizuka(d.oto ?? 1, .8); MANA.hz = d.hz || 1.5; if (RM) return;
+  const ok = await talkKeep([...D.dan.map(d => d.t)], acts, (t, n) => { const d = D.dan[n]; if (MANA.on !== b || MANA.tk !== tk) return; if (!sl.hiroma) AUD.setSizuka(d.oto ?? 1, .8); MANA.hz = d.hz || (d.michi ? 3 : 1.5); if (RM) return;
+    if (d.michi) { if (!MANA.te) manaMichi(b, sl, d); return; }
     d.me.reduce((w, m, i) => { setTimeout(() => { if (MANA.on === b && MANA.tk === tk && !MANA.te) manaMuku(b, sl, m, d.sec[i], d.yuru); }, w); return w + d.sec[i] * 1000; }, 0); });
   if (!ok || MANA.tk !== tk) return ok;
   MANA.itta.add(sl.hiroma || b); await sleep(1400);   // しずけさを、ひと息
@@ -875,7 +925,9 @@ async function manazasi(b, sl, D, line, acts, ato) {   // ato＝見終えたあ�
 function talkKeep(lines, acts, before) { talkKind = "work"; curActs = () => acts; setActs(acts); $("guide").hidden = false; if ($("guide").classList.contains("folded")) fold(false); return sayQ(lines, { before }); }
 function manaTick(dt) {
   if (MANA.on && (me.path.length || Math.hypot(me.pos.x - MANA.x, me.pos.z - MANA.z) > .3 || talkKind !== "work" || !$("panel").hidden || tour.on && !tour.susp)) manaYame();
-  const d = MANA.to - MANA.k, h = MANA.hwT - MANA.hw; if (!d && !h) return;
+  if (KB) KB.F.style.visibility = MANA.on ? "hidden" : "";   // 絵の中では、タネのひとことを絵の上に重ねない
+  const d = MANA.to - MANA.k, h = MANA.hwT - MANA.hw; if (!d && !h) return; const la = MANA.sl?.lab;
+  if (MANA.lab && MANA.lab !== la) MANA.lab.material.opacity = 1; MANA.lab = la; if (la) { const o = clamp(1.3 - MANA.k * 3, 0, 1); la.material.opacity = o; }   // 絵の中では、額の下の題の札を消す（縦長の画面で、字がボタンのうしろに出ていた）。もどれば、また出る
   MANA.k = Math.abs(d) < .002 ? MANA.to : MANA.k + d * (1 - Math.exp(-dt * (MANA.to ? 2.2 : 3.6))); MANA.hw = Math.abs(h) < 1e-4 ? MANA.hwT : MANA.hw + h * (1 - Math.exp(-dt * (MANA.te ? 1.5 : MANA.hz || 1.5))); setFov();
 }
 // 目の向きを、そっと動かす（歩きながらでも）。なぞったら止める
@@ -1077,7 +1129,7 @@ const keys = new Set();
 let _vOff = -1, _hOff = 0;
 // 2027-01-01 はじめの画の上で押せるようにした。画が消えるまでは画と同じ眺めを保ち（k＝0）、消えたら今の場所と向きへなめらかに移る（k→1）
 const AWA = { k: 1, t: 0, p: new THREE.Vector3(), q: new THREE.Quaternion(), tap: null };
-const MANA = { itta: new Set(), k: 0, to: 0, hw: 1, hwT: 1, on: null };   // 絵の中のまなざし：k＝寄りの度合い、hw＝見える横幅の半分（tan）
+const MANA = { itta: new Set(), mita: new Set(), k: 0, to: 0, hw: 1, hwT: 1, on: null };   // 絵の中のまなざし：k＝寄りの度合い、hw＝見える横幅の半分（tan）
 const YORI = { k: 0, to: 0 };   // 窓へ寄る度合い（「外で会うなら」のあいだだけ 1 へ）
 function setFov() { const a = innerWidth / innerHeight; camera.fov = a < .8 ? 72 - 12 * YORI.k : a < 1.2 ? 66 - 10 * YORI.k : 58 - 8 * YORI.k; camera.aspect = a;
   if (MANA.k > 0) { const t0 = Math.tan(camera.fov * Math.PI / 360), t1 = Math.min(t0, MANA.hw / a); camera.fov = Math.atan(t0 * Math.pow(t1 / t0, MANA.k)) * 360 / Math.PI; }   // 絵の中へ寄る（描いた人のまなざし）
@@ -1351,7 +1403,8 @@ function approach(bay, sl, then) {
   for (const it of roomCreatures(bay.r.slug, bay.k.id, sl?.w?.f)) EX.shitaku(it);
   if (sl && MANAZASI[workKey(bay, sl.w)]) manaE(sl);
   const { v, look } = standFor(bay, sl);
-  if (Math.hypot(me.pos.x - v.x, me.pos.z - v.z) < 1.2) { me.yaw += wrapA(Math.atan2(-(look.x - me.pos.x), -(look.z - me.pos.z)) - me.yaw); openPanel(bay.k, sl?.w); then?.(); return; }
+  const tabi = !then && MANAZASI[workKey(bay, sl?.w || {})] && !MANA.mita.has(sl.w) && $("panel").hidden;   // まだ中をたどっていない絵は、すぐ前に立っていても、まず絵の中へ（二度目からは札）
+  if (!tabi && Math.hypot(me.pos.x - v.x, me.pos.z - v.z) < 1.2) { me.yaw += wrapA(Math.atan2(-(look.x - me.pos.x), -(look.z - me.pos.z)) - me.yaw); openPanel(bay.k, sl?.w); then?.(); return; }
   if (eNoHanasi() && hanasi.k !== bay.k) hanasiYame(null);   // ほかの絵へ歩き出したら、前の絵の話はやめる
   A.goal = new THREE.Vector3(aoiSideFor(Math.hypot(v.x - bay.center.x, v.z - bay.center.z), (sl?.x || 0) < -1 ? 1.1 : -1.25, 1.45), 0, 1.45).applyAxisAngle(new THREE.Vector3(0, 1, 0), bay.facing).add(bay.center);
   A.look = look.clone(); A.point = 1; A.yoke = { look: A.look, t: 0, p: tonari(v, look, A.goal) }; if (A3?.dai) { A.goal = kobiSpot(bay, sl?.x || 0); A.yoke = null; }
